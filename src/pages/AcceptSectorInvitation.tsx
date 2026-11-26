@@ -24,7 +24,7 @@ export default function AcceptSectorInvitation() {
     (async () => {
       try {
         const { data: inv } = await supabase
-          .from('sector_viewer_invitations').select('*').eq('token', token).maybeSingle();
+          .rpc('get_sector_invitation_by_token', { _token: token }).maybeSingle();
         if (!inv) { toast({ title: 'Convite não encontrado', variant: 'destructive' }); return; }
         if (inv.status !== 'pending') { toast({ title: 'Convite já utilizado ou revogado', variant: 'destructive' }); return; }
         if (new Date(inv.expires_at) < new Date()) { toast({ title: 'Convite expirado', variant: 'destructive' }); return; }

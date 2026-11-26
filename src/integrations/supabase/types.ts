@@ -7108,6 +7108,30 @@ export type Database = {
           treinamentos_enabled: boolean
         }[]
       }
+      get_sector_invitation_by_token: {
+        Args: { _token: string }
+        Returns: {
+          accepted_at: string | null
+          accepted_by: string | null
+          assessment_type: string
+          company_id: string
+          created_at: string
+          department_names: string[]
+          email: string
+          expires_at: string
+          id: string
+          invited_by: string | null
+          sst_manager_id: string
+          status: string
+          token: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "sector_viewer_invitations"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       get_sst_max_companies: {
         Args: { _sst_manager_id: string }
         Returns: number

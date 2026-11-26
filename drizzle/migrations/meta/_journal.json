@@ -134,6 +134,13 @@
       "when": 1792777245895,
       "tag": "0018_pcmso_s2220_real_asos",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1795731974274,
+      "tag": "0019_tighten_invitations_and_cycles",
+      "breakpoints": true
     }
   ]
 }

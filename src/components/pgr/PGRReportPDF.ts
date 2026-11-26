@@ -2,6 +2,7 @@ import jsPDF from 'jspdf';
 import { renderReportLogos, renderCoverBackground } from '@/lib/pdfLogos';
 import fundoPgr from '@/assets/fundo-pgr-v2.jpg.asset.json';
 import { formatPdfAddress, formatPdfSector } from '@/lib/pdfDisplayFormat';
+import { drawPdfSignatureText, layoutPdfSignature } from '@/lib/pdfSignatureLayout';
 
 // ─────────────────────────────────────────────────────────────
 // Tipos
@@ -956,34 +957,55 @@ export async function generatePGRReportPDF(input: PGRReportInput): Promise<jsPDF
   }
 
   // ─── Assinaturas ──────────────────────────────────────────
-  ensure(60);
-  state.y += 18;
-  const signature = (cx: number, name: string, l2: string, l3: string) => {
-    doc.setDrawColor(80, 80, 80);
-    doc.setLineWidth(0.4);
-    doc.line(cx - 38, state.y, cx + 38, state.y);
-    setText(TYPE.body, false, COLORS.text);
-    doc.text(name, cx, state.y + 5, { align: 'center' });
-    setText(TYPE.caption, false, COLORS.muted);
-    doc.text(l2, cx, state.y + 10, { align: 'center' });
-    doc.text(l3, cx, state.y + 15, { align: 'center' });
+  const signatureWidth = 76;
+  const signatureOptions = {
+    nameFontSize: TYPE.body,
+    detailFontSize: TYPE.caption,
+    nameColor: COLORS.text,
+    detailColor: COLORS.muted,
   };
+  const leftSignature = layoutPdfSignature(
+    doc,
+    placeholder(input.pgr.responsible_name),
+    [
+      `CPF: ${placeholder(input.pgr.responsible_cpf)}  •  Reg.: ${placeholder(input.pgr.responsible_registration)}`,
+      'Responsável Técnico — Segurança do Trabalho',
+    ],
+    signatureWidth,
+    signatureOptions,
+  );
+  const rightSignature = layoutPdfSignature(
+    doc,
+    placeholder(input.pgr.org_responsible_name),
+    [
+      `CPF: ${placeholder(input.pgr.org_responsible_cpf)}${input.pgr.org_responsible_role ? `  •  ${input.pgr.org_responsible_role}` : ''}`,
+      'Responsável pela Organização — Implementação',
+    ],
+    signatureWidth,
+    signatureOptions,
+  );
+  const signatureHeight = Math.max(leftSignature.height, rightSignature.height);
 
+  ensure(28 + signatureHeight);
+  state.y += 18;
   const leftX = MARGIN + 42;
   const rightX = PAGE_W - MARGIN - 42;
-  signature(
-    leftX,
-    placeholder(input.pgr.responsible_name),
-    `CPF: ${placeholder(input.pgr.responsible_cpf)}  •  Reg.: ${placeholder(input.pgr.responsible_registration)}`,
-    'Responsável Técnico — Segurança do Trabalho'
-  );
-  signature(
-    rightX,
-    placeholder(input.pgr.org_responsible_name),
-    `CPF: ${placeholder(input.pgr.org_responsible_cpf)}${input.pgr.org_responsible_role ? `  •  ${input.pgr.org_responsible_role}` : ''}`,
-    'Responsável pela Organização — Implementação'
-  );
-  state.y += 18;
+  [leftX, rightX].forEach(cx => {
+    doc.setDrawColor(80, 80, 80);
+    doc.setLineWidth(0.4);
+    doc.line(cx - signatureWidth / 2, state.y, cx + signatureWidth / 2, state.y);
+  });
+  drawPdfSignatureText(doc, leftSignature, leftX - signatureWidth / 2, state.y + 5, {
+    ...signatureOptions,
+    width: signatureWidth,
+    align: 'center',
+  });
+  drawPdfSignatureText(doc, rightSignature, rightX - signatureWidth / 2, state.y + 5, {
+    ...signatureOptions,
+    width: signatureWidth,
+    align: 'center',
+  });
+  state.y += signatureHeight + 5;
 
 
   addFooter();

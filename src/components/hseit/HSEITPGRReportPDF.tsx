@@ -3,6 +3,7 @@ import { renderReportLogos, renderCoverBackground } from '@/lib/pdfLogos';
 import fundoPsico from '@/assets/fundo-psico-v2.jpg.asset.json';
 import { installPdfTextSafety } from '@/lib/pdfTextSafety';
 import { formatPdfAddress, formatPdfSector } from '@/lib/pdfDisplayFormat';
+import { drawPdfSignatureText, layoutPdfSignature } from '@/lib/pdfSignatureLayout';
 import {
   HSEITCategory,
   HSEIT_CATEGORY_LABELS,
@@ -971,35 +972,51 @@ export async function generatePGRReport(data: PGRReportData): Promise<void> {
   y += 20;
 
   // Signature block
-  pdf.setDrawColor(0, 0, 0);
-  pdf.line(m + 20, y, pw / 2 - 10, y);
-  pdf.line(pw / 2 + 10, y, pw - m - 20, y);
-  y += 5;
-
-  pdf.setFontSize(10);
-  pdf.setFont('helvetica', 'bold');
-  setColor(0, 0, 0);
+  const leftSignatureX = m + 20;
+  const rightSignatureX = pw / 2 + 10;
+  const signatureWidth = pw / 2 - 10 - leftSignatureX;
   const orgName = data.orgResponsible?.name?.trim();
-  pdf.text(data.sstName || 'Responsável Técnico SST', m + 20, y);
-  pdf.text(orgName || 'Representante Legal da Empresa', pw / 2 + 10, y);
-  const sigTop = y;
-  y += 5;
+  const leftSignature = layoutPdfSignature(
+    pdf,
+    data.sstName || 'Responsável Técnico SST',
+    [
+      data.sstCpf ? `CPF: ${data.sstCpf}` : '',
+      data.sstRegistration ? `Registro MTE: ${data.sstRegistration}` : '',
+    ],
+    signatureWidth,
+  );
+  const rightSignature = layoutPdfSignature(
+    pdf,
+    orgName || 'Representante Legal da Empresa',
+    [
+      data.orgResponsible?.role?.trim() || '',
+      data.orgResponsible?.cpf?.trim() ? `CPF: ${data.orgResponsible.cpf.trim()}` : '',
+      data.assessment.companyName,
+    ],
+    signatureWidth,
+  );
+  const signatureHeight = Math.max(leftSignature.height, rightSignature.height);
+  checkPage(signatureHeight + 22);
 
+  pdf.setDrawColor(0, 0, 0);
+  pdf.line(leftSignatureX, y, leftSignatureX + signatureWidth, y);
+  pdf.line(rightSignatureX, y, rightSignatureX + signatureWidth, y);
+  const signatureTextY = y + 5;
+  const signatureColors = { nameColor: [0, 0, 0] as [number, number, number], detailColor: [80, 80, 80] as [number, number, number] };
+  drawPdfSignatureText(pdf, leftSignature, leftSignatureX, signatureTextY, {
+    ...signatureColors,
+    width: signatureWidth,
+  });
+  drawPdfSignatureText(pdf, rightSignature, rightSignatureX, signatureTextY, {
+    ...signatureColors,
+    width: signatureWidth,
+  });
+
+  y = signatureTextY + signatureHeight + 5;
   pdf.setFontSize(8);
   pdf.setFont('helvetica', 'normal');
   setColor(80, 80, 80);
-  let leftY = y;
-  if (data.sstCpf) { pdf.text(`CPF: ${data.sstCpf}`, m + 20, leftY); leftY += 5; }
-  if (data.sstRegistration) { pdf.text(`Registro MTE: ${data.sstRegistration}`, m + 20, leftY); leftY += 5; }
-
-  let rightY = y;
-  if (data.orgResponsible?.role?.trim()) { pdf.text(data.orgResponsible.role.trim(), pw / 2 + 10, rightY); rightY += 5; }
-  if (data.orgResponsible?.cpf?.trim()) { pdf.text(`CPF: ${data.orgResponsible.cpf.trim()}`, pw / 2 + 10, rightY); rightY += 5; }
-  pdf.text(`${data.assessment.companyName}`, pw / 2 + 10, rightY);
-  rightY += 5;
-
-  y = Math.max(leftY, rightY, sigTop + 10) + 5;
-  pdf.text(`Local e Data: _______________, ${new Date().toLocaleDateString('pt-BR')}`, m + 20, y);
+  pdf.text(`Local e Data: _______________, ${new Date().toLocaleDateString('pt-BR')}`, leftSignatureX, y);
 
 
   // Save

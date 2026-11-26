@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Impedir sobreposição nas assinaturas dos PDFs PGR e psicossociais, com quebra de linha e altura dinâmica; validar visualmente o caso do Colégio Adventista de Manaus.
+
 - [x] Investigar o PDF PGR de Jonas: download autenticado confirmado, peso reduzido de 4,95 MB para 303 KB, mesmas 13 páginas e texto; aviso original não reproduzido.
 
 - [x] Ampliar S-2220 para preparação individual ou em lote, revisão dos dados e XML/ZIP para transmissor externo, preservando autorização médica e ambiente 2 no piloto.

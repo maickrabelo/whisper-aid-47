@@ -7,6 +7,7 @@ import {
   RISK_LEVEL_LABELS,
 } from '@/data/copsoqQuestions';
 import { getCOPSOQVersionData } from '@/lib/copsoqVersion';
+import { drawPdfSignatureText, layoutPdfSignature } from '@/lib/pdfSignatureLayout';
 
 interface Answer { questionNumber: number; value: number; }
 interface Response {
@@ -469,33 +470,52 @@ export async function generateCOPSOQReport(input: COPSOQReportInput): Promise<vo
   const unionRiskCount = isConsolidated ? dimensionsAtRiskInAnySector.size : criticalCount;
 
   const drawSignatureBlock = () => {
-    ensure(45);
-    y += 12;
-    drawSubTitle('Assinaturas');
     const colW = (pw - 2 * margin) / 2;
-    const lineY = y + 10;
-    pdf.setDrawColor(0, 0, 0);
-    pdf.line(margin, lineY, margin + colW - 12, lineY);
-    pdf.line(margin + colW + 12, lineY, pw - margin, lineY);
-
-    let leftY = lineY + 5;
-    let rightY = lineY + 5;
+    const signatureWidth = colW - 12;
     const leftX = margin;
     const rightX = margin + colW + 12;
+    const signatureOptions = {
+      detailFontSize: 8.5,
+      nameColor: COLORS.text,
+      detailColor: COLORS.muted,
+    };
+    const leftSignature = layoutPdfSignature(
+      pdf,
+      input.responsibleInfo?.name || input.sstName || 'Responsável Técnico',
+      [
+        input.responsibleInfo?.cpf ? `CPF: ${input.responsibleInfo.cpf}` : '',
+        input.responsibleInfo?.registration ? `Registro profissional: ${input.responsibleInfo.registration}` : '',
+      ],
+      signatureWidth,
+      signatureOptions,
+    );
+    const rightSignature = layoutPdfSignature(
+      pdf,
+      input.orgResponsible?.name || 'Representante Legal da Empresa',
+      [
+        input.orgResponsible?.role || '',
+        input.orgResponsible?.cpf ? `CPF: ${input.orgResponsible.cpf}` : '',
+        input.companyName,
+      ],
+      signatureWidth,
+      signatureOptions,
+    );
+    const signatureHeight = Math.max(leftSignature.height, rightSignature.height);
 
-    setText(10, true, COLORS.text);
-    pdf.text(input.responsibleInfo?.name || input.sstName || 'Responsável Técnico', leftX, leftY);
-    pdf.text(input.orgResponsible?.name || 'Representante Legal da Empresa', rightX, rightY);
-    leftY += 5; rightY += 5;
+    ensure(53 + signatureHeight);
+    y += 12;
+    drawSubTitle('Assinaturas');
+    const lineY = y + 10;
+    pdf.setDrawColor(0, 0, 0);
+    pdf.line(leftX, lineY, leftX + signatureWidth, lineY);
+    pdf.line(rightX, lineY, rightX + signatureWidth, lineY);
 
+    const textY = lineY + 5;
+    drawPdfSignatureText(pdf, leftSignature, leftX, textY, { ...signatureOptions, width: signatureWidth });
+    drawPdfSignatureText(pdf, rightSignature, rightX, textY, { ...signatureOptions, width: signatureWidth });
+
+    y = textY + signatureHeight + 4;
     setText(8.5, false, COLORS.muted);
-    if (input.responsibleInfo?.cpf) { pdf.text(`CPF: ${input.responsibleInfo.cpf}`, leftX, leftY); leftY += 4.5; }
-    if (input.responsibleInfo?.registration) { pdf.text(`Registro profissional: ${input.responsibleInfo.registration}`, leftX, leftY); leftY += 4.5; }
-    if (input.orgResponsible?.role) { pdf.text(input.orgResponsible.role, rightX, rightY); rightY += 4.5; }
-    if (input.orgResponsible?.cpf) { pdf.text(`CPF: ${input.orgResponsible.cpf}`, rightX, rightY); rightY += 4.5; }
-    pdf.text(input.companyName, rightX, rightY); rightY += 4.5;
-
-    y = Math.max(leftY, rightY) + 4;
     pdf.text(`Local e Data: _______________, ${new Date().toLocaleDateString('pt-BR')}`, leftX, y);
     y += 6;
   };

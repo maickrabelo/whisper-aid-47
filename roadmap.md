@@ -1,6 +1,6 @@
 # Roadmap
 
-- [ ] Corrigir preparação S-2240: cadastro individual de trabalhadores por GHE e número do processo para agente judicial/administrativo; validar regras e fluxo.
+- [x] Corrigir preparação S-2240: cadastro individual de trabalhadores por GHE e número do processo para agente judicial/administrativo; validar regras e fluxo.
 
 - [x] Impedir sobreposição nas assinaturas dos PDFs PGR e psicossociais, com quebra de linha e altura dinâmica; validar visualmente o caso do Colégio Adventista de Manaus.
 

@@ -9,6 +9,7 @@ export interface AgentDeclaration {
   code: string; description: string; assessment: string; value: string; limit: string; unit: string; technique: string;
   epc: string; epcEffective: string; epi: string; epiEffective: string; documents: string;
   measures: string; functioning: string; continuous: string; validity: string; replacement: string; hygiene: string;
+  processNumber: string;
 }
 export interface S2240Settings {
   environment: '1' | '2'; conditionDate: string; obligationDate: string; establishment: string; local: '1' | '2';
@@ -19,7 +20,7 @@ const needsDescription = new Set(['01.01.001','01.02.001','01.03.001','01.04.001
 const decimal = (s: string) => /^\d{1,6}(\.\d{1,4})?$/.test(s) && Number(s) <= 999999.9999;
 const yesNo = (s: string) => ['S','N'].includes(s);
 export function seedDeclaration(r: S2240Risk): AgentDeclaration {
-  return { code: r.esocial_agent_code ?? '', description: r.agent_name, assessment: '', value: r.measurement_value == null ? '' : String(r.measurement_value), limit: r.exposure_limit == null ? '' : String(r.exposure_limit), unit: '', technique: '', epc: '', epcEffective: '', epi: '', epiEffective: '', documents: r.epi_ca ?? '', measures: '', functioning: '', continuous: '', validity: '', replacement: '', hygiene: '' };
+  return { code: r.esocial_agent_code ?? '', description: r.agent_name, assessment: '', value: r.measurement_value == null ? '' : String(r.measurement_value), limit: r.exposure_limit == null ? '' : String(r.exposure_limit), unit: '', technique: '', epc: '', epcEffective: '', epi: '', epiEffective: '', documents: r.epi_ca ?? '', measures: '', functioning: '', continuous: '', validity: '', replacement: '', hygiene: '', processNumber: '' };
 }
 export function validateS2240(companyCnpj: string, groups: S2240Group[], risks: S2240Risk[], declarations: Record<string, AgentDeclaration>, s: S2240Settings, now = new Date()): string[] {
   const errors: string[] = [];
@@ -61,7 +62,7 @@ export function validateS2240(companyCnpj: string, groups: S2240Group[], risks: 
       const a = declarations[r.id]; const prefix = `${label} / ${r.agent_name}`;
       if (!a || !(table24 as Record<string,string>)[a.code]) { errors.push(`${prefix}: selecione um código da Tabela 24.`); continue; }
       if (a.code === absence) continue;
-      if (a.code === '05.01.001') { errors.push(`${prefix}: agente judicial exige fluxo específico ainda não suportado.`); continue; }
+      if (a.code === '05.01.001' && !/^\d{17}$|^\d{20}$|^\d{21}$/.test(a.processNumber.replace(/\D/g, ''))) errors.push(`${prefix}: informe o número do processo judicial/administrativo com 17, 20 ou 21 dígitos.`);
       if (needsDescription.has(a.code) && !a.description.trim() || a.description.length > 100) errors.push(`${prefix}: descrição obrigatória com até 100 caracteres.`);
       if (!['1','2'].includes(a.assessment)) errors.push(`${prefix}: informe avaliação quantitativa ou qualitativa.`);
       if (a.assessment === '1') {
@@ -92,7 +93,7 @@ export function buildS2240Files(cnpj: string, groups: S2240Group[], risks: S2240
       if (a.code === absence) return `<agNoc>${tag('codAgNoc',a.code)}</agNoc>`;
       const measurement = a.assessment === '1' ? tag('intConc',a.value) + (['01.18.001','02.01.014'].includes(a.code) ? tag('limTol',a.limit) : '') + tag('unMed',a.unit) + tag('tecMedicao',a.technique) : '';
       const epi = a.epi === '2' ? tag('eficEpi',a.epiEffective) + a.documents.split(/[,;\n]/).map(d => d.trim()).filter(Boolean).map(d => `<epi>${tag('docAval',d)}</epi>`).join('') + `<epiCompl>${tag('medProtecao',a.measures)}${tag('condFuncto',a.functioning)}${tag('usoInint',a.continuous)}${tag('przValid',a.validity)}${tag('periodicTroca',a.replacement)}${tag('higienizacao',a.hygiene)}</epiCompl>` : '';
-      return `<agNoc>${tag('codAgNoc',a.code)}${a.description.trim() ? tag('dscAgNoc',a.description) : ''}${tag('tpAval',a.assessment)}${measurement}<epcEpi>${tag('utilizEPC',a.epc)}${a.epc === '2' ? tag('eficEpc',a.epcEffective) : ''}${tag('utilizEPI',a.epi)}${epi}</epcEpi></agNoc>`;
+      return `<agNoc>${tag('codAgNoc',a.code)}${a.description.trim() ? tag('dscAgNoc',a.description) : ''}${tag('tpAval',a.assessment)}${measurement}${a.code === '05.01.001' ? tag('nrProcJud',a.processNumber.replace(/\D/g, '')) : ''}<epcEpi>${tag('utilizEPC',a.epc)}${a.epc === '2' ? tag('eficEpc',a.epcEffective) : ''}${tag('utilizEPI',a.epi)}${epi}</epcEpi></agNoc>`;
     }).join('');
     for (const w of g.pgr_ghe_workers) {
       const id = eventId(cnpj,now,sequenceBase + files.length + 1);

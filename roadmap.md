@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Corrigir preparação S-2240: cadastro individual de trabalhadores por GHE e número do processo para agente judicial/administrativo; validar regras e fluxo.
+
 - [x] Impedir sobreposição nas assinaturas dos PDFs PGR e psicossociais, com quebra de linha e altura dinâmica; validar visualmente o caso do Colégio Adventista de Manaus.
 
 - [x] Investigar o PDF PGR de Jonas: download autenticado confirmado, peso reduzido de 4,95 MB para 303 KB, mesmas 13 páginas e texto; aviso original não reproduzido.

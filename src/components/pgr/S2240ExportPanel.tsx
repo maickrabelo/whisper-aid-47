@@ -13,6 +13,7 @@ import table24 from '@/lib/esocial/table24.json';
 import units from '@/lib/esocial/units.json';
 import { buildS2240Files, seedDeclaration, validateS2240, type AgentDeclaration, type S2240Group, type S2240Risk, type S2240Settings } from '@/lib/esocial/s2240';
 import { deliverPreparedFile, prepareXmlDownload, type PreparedDownload } from '@/lib/esocial/download';
+import { S2240WorkersEditor } from './S2240WorkersEditor';
 
 function Choice({ label, value, options, onChange }: { label: string; value: string; options: Record<string,string>; onChange: (v: string) => void }) {
   return <div className="min-w-0 space-y-1"><Label>{label}</Label><Select value={value} onValueChange={onChange}><SelectTrigger aria-label={label} className="h-auto min-h-10 [&>span]:whitespace-normal [&>span]:text-left"><SelectValue placeholder="Selecionar" /></SelectTrigger><SelectContent>{Object.entries(options).map(([code,name]) => <SelectItem key={code} value={code}>{name}</SelectItem>)}</SelectContent></Select></div>;
@@ -67,7 +68,7 @@ export function S2240ExportPanel({ documentId, cnpj, responsibleCpf }: { documen
   if (loading) return <p className="flex items-center gap-2 text-sm"><Loader2 className="h-4 w-4 animate-spin" /> Carregando dados do S-2240…</p>;
   return <section aria-label="Exportação S-2240" className="space-y-4 border-t pt-4">
     <h3 className="flex items-center gap-2 font-semibold"><FileCode className="h-4 w-4" /> S-2240 — XML sem assinatura</h3>
-    <Alert><AlertTitle>Envio por sistema externo</AlertTitle><AlertDescription>O transmissor externo deve importar, validar, assinar e enviar os eventos. O portal web do eSocial não recebe upload destes XMLs. Download não comprova envio ou aceite. Vínculos sem matrícula, avulsos, CAEPF/CNO, retificações e agentes judiciais não são suportados nesta exportação.</AlertDescription></Alert>
+    <Alert><AlertTitle>Envio por sistema externo</AlertTitle><AlertDescription>O transmissor externo deve importar, validar, assinar e enviar os eventos. O portal web do eSocial não recebe upload destes XMLs. Download não comprova envio ou aceite. Vínculos sem matrícula, avulsos, CAEPF/CNO e retificações não são suportados nesta exportação.</AlertDescription></Alert>
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <Choice label="Ambiente do S-2240" value={settings.environment} options={{ '2':'Produção restrita — testes','1':'Produção — somente dados reais revisados' }} onChange={v => change('environment',v === '1' ? '1' : '2')} />
       <Choice label="Local de trabalho" value={settings.local} options={{ '1':'Estabelecimento próprio','2':'Estabelecimento de terceiro' }} onChange={v => change('local',v === '2' ? '2' : '1')} />
@@ -81,6 +82,7 @@ export function S2240ExportPanel({ documentId, cnpj, responsibleCpf }: { documen
       {settings.council === '9' && <Field label="Nome do conselho" value={settings.councilName} onChange={v => change('councilName',v)} />}
     </div>
     <p className="text-sm text-muted-foreground">{groups.length} GHEs · {groups.reduce((n,g) => n + g.pgr_ghe_workers.length,0)} vínculos · originais S-1.3. Declarações abaixo valem apenas para esta preparação e não alteram o inventário.</p>
+    <S2240WorkersEditor groups={groups} onChange={next => { setGroups(next); setReady(null); setIssues([]); setSettings(s => ({ ...s, reviewed: false })); }} />
     {risks.filter(r => r.esocial_agent_code || ['fisico','quimico','biologico'].includes(r.category)).map(r => {
       const a = declarations[r.id]; if (!a) return null;
       return <div key={r.id} className="space-y-3 border-b pb-4">
@@ -88,6 +90,7 @@ export function S2240ExportPanel({ documentId, cnpj, responsibleCpf }: { documen
         <Choice label={`Agente Tabela 24 — ${r.agent_name}`} value={a.code} options={Object.fromEntries(Object.entries(table24).map(([code,name]) => [code,`${code} — ${name}`]))} onChange={v => update(r.id,'code',v)} />
         {a.code !== '09.01.001' && <>
           <Field label={`Descrição do agente — ${r.agent_name}`} value={a.description} onChange={v => update(r.id,'description',v)} />
+          {a.code === '05.01.001' && <Field label={`Número do processo judicial/administrativo — ${r.agent_name}`} value={a.processNumber} onChange={v => update(r.id,'processNumber',v)} />}
           <Choice label={`Tipo de avaliação — ${r.agent_name}`} value={a.assessment} options={{ '1':'Quantitativa','2':'Qualitativa' }} onChange={v => update(r.id,'assessment',v)} />
           {a.assessment === '1' && <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label={`Intensidade / concentração — ${r.agent_name}`} value={a.value} onChange={v => update(r.id,'value',v)} />

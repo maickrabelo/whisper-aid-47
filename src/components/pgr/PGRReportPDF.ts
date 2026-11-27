@@ -645,11 +645,12 @@ export async function generatePGRReportPDF(input: PGRReportInput): Promise<jsPDF
     'Estar ciente dos riscos relacionados às suas atividades, através das integrações e atualizações periódicas do PGR.',
   ]);
 
-  subTitle('CIPA — Comissão Interna de Prevenção de Acidentes');
+  subTitle('CIPA — Comissão Interna de Prevenção de Acidentes e de Assédio');
   bullets([
     'Acompanhar e avaliar o desempenho deste programa e zelar pelo cumprimento das medidas preventivas e corretivas.',
     'Manter uma cópia atualizada do Relatório Anual de Atividades no livro de atas.',
     'Desenvolver o Mapa de Risco e demais atividades prevencionistas (NR-05).',
+    'Promover ações de prevenção e combate ao assédio sexual e às demais formas de violência no trabalho (NR-05).',
   ]);
 
   subTitle('1.5 Documentos Complementares');

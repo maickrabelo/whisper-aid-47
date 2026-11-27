@@ -141,6 +141,13 @@
       "when": 1795731974274,
       "tag": "0019_tighten_invitations_and_cycles",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1795786524092,
+      "tag": "0020_ltcat_physical_absence_agent",
+      "breakpoints": true
     }
   ]
 }

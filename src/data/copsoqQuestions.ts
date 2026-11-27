@@ -222,7 +222,7 @@ export const COPSOQ_QUESTIONS: COPSOQQuestion[] = [
   { number: 35, text: 'Com que frequência se sente tenso?', category: 'stress', isInverted: true, scaleType: 'frequency' },
 
   // Saúde Geral Auto-avaliada (1 item)
-  { number: 36, text: 'Em geral, como avalia a sua saúde?', category: 'selfRatedHealth', isInverted: false, scaleType: 'intensity' },
+  { number: 36, text: 'De modo geral, como você avalia sua saúde?', category: 'selfRatedHealth', isInverted: true, scaleType: 'health' },
 
   // Confiança na Gestão (2 itens)
   { number: 37, text: 'A administração do seu local de trabalho é confiável?', category: 'trust', isInverted: false, scaleType: 'extent' },

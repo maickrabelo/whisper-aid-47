@@ -148,6 +148,7 @@ export const RiskInventory = ({ pgrDocumentId, companyId, documentType }: { pgrD
   const term = usePgrTerminology(documentType);
   const [risks, setRisks] = useState<Risk[]>([]);
   const [ghes, setGhes] = useState<GHE[]>([]);
+  const [gheFilter, setGheFilter] = useState<string>('all');
   const [agents, setAgents] = useState<Agent[]>([]);
   const [pgtrAgents, setPgtrAgents] = useState<PgtrAgent[]>([]);
   const [aepFatorToAep, setAepFatorToAep] = useState<Record<string, string>>({});
@@ -366,7 +367,11 @@ export const RiskInventory = ({ pgrDocumentId, companyId, documentType }: { pgrD
   const filteredAgents = agents.filter(a => a.category === form.category);
 
   // Matrizes a exibir: as efetivamente usadas; default 5x5 se nenhum risco
-  const usedSizes = Array.from(new Set(risks.map(r => (r.matrix_size || 5) as MatrixSize))).sort() as MatrixSize[];
+  const gheName = (id: string | null) => ghes.find(g => g.id === id)?.name || '';
+  const visibleRisks = (gheFilter === 'all' ? risks : risks.filter(r => r.ghe_id === gheFilter))
+    .slice()
+    .sort((a, b) => gheName(a.ghe_id).localeCompare(gheName(b.ghe_id), 'pt-BR') || String(a.category).localeCompare(String(b.category)));
+  const usedSizes = Array.from(new Set(visibleRisks.map(r => (r.matrix_size || 5) as MatrixSize))).sort() as MatrixSize[];
   const matricesToRender: MatrixSize[] = usedSizes.length ? usedSizes : [5];
 
   const renderMatrix = (size: MatrixSize) => (
@@ -384,7 +389,7 @@ export const RiskInventory = ({ pgrDocumentId, companyId, documentType }: { pgrD
             {range(size).map(p => {
               const v = s * p;
               const level = classifyRisk(size, s, p);
-              const count = risks.filter(r => (r.matrix_size || 5) === size && r.severity === s && r.probability === p).length;
+              const count = visibleRisks.filter(r => (r.matrix_size || 5) === size && r.severity === s && r.probability === p).length;
               return (
                 <div key={`${size}-${s}-${p}`} className={`aspect-square flex items-center justify-center rounded ${LEVEL_STYLES[level]} text-center`}>
                   <div>
@@ -462,6 +467,22 @@ export const RiskInventory = ({ pgrDocumentId, companyId, documentType }: { pgrD
         )}
 
 
+        {ghes.length > 0 && (
+          <div className="mb-4 flex items-center gap-2">
+            <label htmlFor="inventory-ghe-filter" className="text-sm font-medium">Filtrar por {term.gheLabel}:</label>
+            <select
+              id="inventory-ghe-filter"
+              className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+              value={gheFilter}
+              onChange={e => setGheFilter(e.target.value)}
+            >
+              <option value="all">Todos os {term.gheLabel}s</option>
+              {ghes.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
+            </select>
+            <span className="text-xs text-muted-foreground">{visibleRisks.length} de {risks.length} riscos</span>
+          </div>
+        )}
+
         <div className="mb-6 flex flex-wrap gap-4">
           {matricesToRender.map(renderMatrix)}
         </div>
@@ -486,7 +507,7 @@ export const RiskInventory = ({ pgrDocumentId, companyId, documentType }: { pgrD
               </TableRow>
             </TableHeader>
             <TableBody>
-              {risks.map(r => {
+              {visibleRisks.map(r => {
                 const ms = (r.matrix_size || 5) as MatrixSize;
                 return (
                   <TableRow key={r.id}>

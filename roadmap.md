@@ -45,3 +45,10 @@
 - [x] Impedir o fechamento acidental de janelas ao clicar fora ou pressionar Escape.
 - [x] Quebrar endereços longos em várias linhas nos quadros de identificação dos PDFs.
 - [x] Validar os PDFs e a compilação.
+- [x] LTCAT PDF por quadros GHE
+- [x] LTCAT sem exposição físico
+- [x] PGR filtro GHE inventário
+- [x] PDFs Ana Raquel (assinatura, rótulos HSE-IT)
+- [x] Importar setores nas avaliações psicossociais
+- [x] COPSOQ dimensões ocultas + Q36
+- [x] CIPA nova nomenclatura

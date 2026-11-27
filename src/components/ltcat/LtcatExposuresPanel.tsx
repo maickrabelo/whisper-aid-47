@@ -130,12 +130,14 @@ const LtcatExposuresPanel = ({ ltcatId, ghes, exposures, readOnly, onChanged }: 
   const saveNoExposure = async () => {
     const chem = agents.find((a) => a.internal_code === 'QUIM_AUSENCIA_ANEXO_IV');
     const bio = agents.find((a) => a.internal_code === 'BIO_AUSENCIA_ANEXO_IV');
-    if (!chem || !bio) { toast.error('Itens de catálogo de ausência não encontrados.'); return; }
+    const fis = agents.find((a) => a.internal_code === 'FIS_AUSENCIA_ANEXO_IV');
+    if (!chem || !bio || !fis) { toast.error('Itens de catálogo de ausência não encontrados.'); return; }
     if (!noExpGhe) { toast.error('Selecione o GHE.'); return; }
     setNoExpBusy(true);
     try {
       const now = new Date().toISOString();
       const rows = [
+        { agent: fis, text: ABSENCE_TEXT_CHEMICAL },
         { agent: chem, text: ABSENCE_TEXT_CHEMICAL },
         { agent: bio, text: ABSENCE_TEXT_BIOLOGICAL },
       ].map(({ agent, text }) => ({
@@ -152,7 +154,7 @@ const LtcatExposuresPanel = ({ ltcatId, ghes, exposures, readOnly, onChanged }: 
       }));
       const { error } = await supabase.from('ltcat_exposures' as any).insert(rows as any);
       if (error) throw error;
-      toast.success('Registros de ausência (químico e biológico) criados.');
+      toast.success('Registros de ausência (físico, químico e biológico) criados.');
       setNoExpOpen(false);
       onChanged();
     } catch (err: any) {
@@ -301,7 +303,7 @@ const LtcatExposuresPanel = ({ ltcatId, ghes, exposures, readOnly, onChanged }: 
         <div className="flex flex-wrap gap-2">
           <Button onClick={openNew}><Plus className="h-4 w-4 mr-2" /> Nova exposição</Button>
           <Button variant="outline" onClick={openNoExposure}>
-            <Ban className="h-4 w-4 mr-2" /> Sem exposição (Químico e Biológico)
+            <Ban className="h-4 w-4 mr-2" /> Sem exposição (Físico, Químico e Biológico)
           </Button>
         </div>
       )}
@@ -521,7 +523,7 @@ const LtcatExposuresPanel = ({ ltcatId, ghes, exposures, readOnly, onChanged }: 
               <p>{ABSENCE_TEXT_BIOLOGICAL}</p>
             </div>
             <p className="text-xs text-muted-foreground">
-              Serão criados dois registros sem exposição (químico e biológico) já concluídos como
+              Serão criados três registros sem exposição (físico, químico e biológico) já concluídos como
               “Não reconhecido”. O texto pode ser editado depois em cada registro.
             </p>
           </div>

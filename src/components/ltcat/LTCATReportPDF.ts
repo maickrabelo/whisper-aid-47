@@ -207,16 +207,27 @@ export async function generateLTCATReportPDF(input: LTCATReportInput): Promise<v
     if (o.cpf) kvRow('CPF', o.cpf);
   }
 
-  // 3. GHEs
-  sectionTitle('3. Grupos Homogêneos de Exposição (GHE)');
+  // 3. GHEs com suas exposições (quadro por GHE, padrão PGR)
+  sectionTitle('3. GHEs, Exposições Ocupacionais e Conclusões');
   if (input.ghes.length === 0) {
     paragraph('Nenhum GHE cadastrado neste documento.');
   }
   for (const g of input.ghes) {
-    ensureSpace(30);
-    subTitle(g.name);
-    if (g.sector) kvRow('Setor', formatPdfSector(g.sector));
-    kvRow('Trabalhadores', String(g.worker_count ?? 0));
+    const exps = input.exposures.filter((e) => e.ghe_id === g.id);
+    ensureSpace(40);
+    y += 2;
+    doc.setFillColor(NAVY[0], NAVY[1], NAVY[2]);
+    doc.rect(MARGIN, y, CONTENT_W, 8, 'F');
+    setText(11, true, [255, 255, 255]);
+    doc.text(sanitizePdfText(`GHE: ${g.name}`), PAGE_W / 2, y + 5.6, { align: 'center' });
+    y += 8;
+    doc.setFillColor(240, 244, 250);
+    doc.setDrawColor(NAVY[0], NAVY[1], NAVY[2]);
+    doc.rect(MARGIN, y, CONTENT_W, 8, 'FD');
+    setText(10, false, TEXT);
+    const info = `${g.sector ? `Setor: ${formatPdfSector(g.sector)}   |   ` : ''}Trabalhadores: ${g.worker_count ?? 0}`;
+    doc.text(sanitizePdfText(info), PAGE_W / 2, y + 5.4, { align: 'center' });
+    y += 13;
     const roles = Array.isArray(g.roles_meta) ? g.roles_meta : [];
     for (const role of roles) {
       ensureSpace(10);
@@ -225,26 +236,15 @@ export async function generateLTCATReportPDF(input: LTCATReportInput): Promise<v
       y += 5;
       if (role.activities) {
         const acts = String(role.activities).split('\n').map((s) => s.trim()).filter(Boolean);
-        for (const a of acts) {
-          paragraph(`• ${a}`, 6);
-        }
+        for (const a of acts) paragraph(`• ${a}`, 6);
       }
     }
     if (g.activities_description) {
       subTitle('Observações do GHE');
       paragraph(g.activities_description);
     }
-  }
-
-  // 4. Exposições
-  sectionTitle('4. Exposições Ocupacionais e Conclusões');
-  if (input.exposures.length === 0) {
-    paragraph('Nenhuma exposição ocupacional cadastrada.');
-  }
-  for (const g of input.ghes) {
-    const exps = input.exposures.filter((e) => e.ghe_id === g.id);
-    if (!exps.length) continue;
-    subTitle(`GHE: ${g.name}`);
+    subTitle('Exposições ocupacionais e conclusões');
+    if (!exps.length) { paragraph('Nenhuma exposição cadastrada para este GHE.', 3); y += 4; continue; }
     for (const e of exps) {
       ensureSpace(40);
       setText(11, true, TEXT);
@@ -321,7 +321,7 @@ export async function generateLTCATReportPDF(input: LTCATReportInput): Promise<v
   }
 
   // 5. Encerramento
-  sectionTitle('5. Encerramento');
+  sectionTitle('4. Encerramento');
   paragraph(
     isBeta
       ? `Este documento foi gerado pelo módulo LTCAT (beta privado) da plataforma Sr.SMS em ${todayBR()}. `

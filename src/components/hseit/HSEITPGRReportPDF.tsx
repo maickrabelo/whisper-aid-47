@@ -124,10 +124,10 @@ function drawRadarChart(
     pdf.setFontSize(6);
     pdf.setFont('helvetica', 'normal');
     pdf.setTextColor(60, 60, 60);
-    const label = categoryAverages[i].label.length > 12 
-      ? categoryAverages[i].label.substring(0, 12) + '.'
-      : categoryAverages[i].label;
-    pdf.text(label, lx, ly + 1, { align: 'center' });
+    const labelLines: string[] = pdf.splitTextToSize(categoryAverages[i].label, 26);
+    const align = Math.abs(Math.cos(angle)) < 0.2 ? 'center' : Math.cos(angle) > 0 ? 'left' : 'right';
+    const ly0 = ly + 1 - (Math.sin(angle) < -0.2 ? (labelLines.length - 1) * 2.4 : 0);
+    labelLines.forEach((ln, li) => pdf.text(ln, lx, ly0 + li * 2.4, { align }));
   }
 
   // Data polygon (filled)
@@ -200,8 +200,10 @@ function drawHorizontalBarChart(
     pdf.setFontSize(7);
     pdf.setFont('helvetica', 'normal');
     pdf.setTextColor(60, 60, 60);
-    const label = cat.label.length > 16 ? cat.label.substring(0, 16) + '.' : cat.label;
-    pdf.text(label, startX, y + barHeight / 2 + 1);
+    const labelLines: string[] = pdf.splitTextToSize(cat.label, labelWidth - 2);
+    const lineH = 2.6;
+    const ly0 = y + barHeight / 2 + 1 - ((labelLines.length - 1) * lineH) / 2;
+    labelLines.forEach((ln, li) => pdf.text(ln, startX, ly0 + li * lineH));
 
     // Background bar
     pdf.setFillColor(235, 235, 235);

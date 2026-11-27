@@ -14,7 +14,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Plus, Trash2, Building2, Users, AlertCircle } from "lucide-react";
+import { Plus, Trash2, Building2, Users, AlertCircle, Download } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 export interface SurveyDepartment {
   id?: string;
@@ -30,6 +32,8 @@ interface DepartmentManagerProps {
   onChange: (departments: SurveyDepartment[]) => void;
   /** Total active employees configured for the company (from companies.employee_count) */
   companyEmployeeCount?: number;
+  /** Company whose already-registered sectors (PGR GHEs) can be imported */
+  companyId?: string;
 }
 
 export interface DepartmentManagerHandle {
@@ -81,7 +85,8 @@ export function UnallocatedEmployeesDialog({
 }
 
 export const DepartmentManager = forwardRef<DepartmentManagerHandle, DepartmentManagerProps>(
-  function DepartmentManager({ departments, onChange, companyEmployeeCount = 0 }, ref) {
+  function DepartmentManager({ departments, onChange, companyEmployeeCount = 0, companyId }, ref) {
+    const [importing, setImporting] = useState(false);
     const [newDeptName, setNewDeptName] = useState("");
     const [newDeptCount, setNewDeptCount] = useState("");
 
@@ -113,6 +118,40 @@ export const DepartmentManager = forwardRef<DepartmentManagerHandle, DepartmentM
       onChange([...departments, newDept]);
       setNewDeptName("");
       setNewDeptCount("");
+    };
+
+    const handleImportSectors = async () => {
+      if (!companyId) return;
+      setImporting(true);
+      try {
+        const { data: docs, error: docErr } = await supabase
+          .from("pgr_documents").select("id").eq("company_id", companyId)
+          .order("updated_at", { ascending: false }).limit(1);
+        if (docErr) throw docErr;
+        if (!docs?.length) { toast.info("Nenhum setor cadastrado no PGR desta empresa."); return; }
+        const { data: ghes, error } = await supabase
+          .from("pgr_ghe").select("name, sector, worker_count").eq("pgr_document_id", docs[0].id).order("name");
+        if (error) throw error;
+        const totals = new Map<string, number>();
+        for (const g of ghes || []) {
+          const key = (g.sector || g.name || "").trim();
+          if (!key) continue;
+          totals.set(key, (totals.get(key) || 0) + (g.worker_count || 0));
+        }
+        const existing = new Set(activeDepartments.map((d) => d.name.trim().toLowerCase()));
+        const added: SurveyDepartment[] = [];
+        totals.forEach((count, name) => {
+          if (existing.has(name.toLowerCase())) return;
+          added.push({ tempId: `dept-${Date.now()}-${added.length}`, name, employee_count: count, order_index: activeDepartments.length + added.length });
+        });
+        if (!added.length) { toast.info("Os setores cadastrados já estão na lista."); return; }
+        onChange([...departments, ...added]);
+        toast.success(`${added.length} setor(es) importado(s). Confira as quantidades antes de salvar.`);
+      } catch (e: any) {
+        toast.error(e?.message || "Não foi possível importar os setores.");
+      } finally {
+        setImporting(false);
+      }
     };
 
     const handleRemoveDepartment = (index: number) => {
@@ -170,6 +209,12 @@ export const DepartmentManager = forwardRef<DepartmentManagerHandle, DepartmentM
           )}
         </CardHeader>
         <CardContent className="space-y-4">
+          {companyId && (
+            <Button type="button" variant="outline" size="sm" onClick={handleImportSectors} disabled={importing}>
+              <Download className="h-4 w-4 mr-1" />
+              {importing ? "Importando..." : "Importar setores da empresa"}
+            </Button>
+          )}
           {/* Add new department */}
           <div className="flex flex-col sm:flex-row gap-2">
             <div className="flex-1">

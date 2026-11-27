@@ -476,7 +476,7 @@ export default function HSEITManagement() {
                   ref={deptManagerRef}
                   departments={departments}
                   onChange={setDepartments}
-                  companyEmployeeCount={companyEmployeeCount}
+                  companyEmployeeCount={companyEmployeeCount} companyId={selectedCompany || undefined}
                 />
               </CardContent>
             </Card>

@@ -287,7 +287,7 @@ export default function COPSOQManagement() {
             </Card>
             <Card>
               <CardHeader><CardTitle>Setores / Departamentos</CardTitle><CardDescription>Configure os setores para segmentação</CardDescription></CardHeader>
-              <CardContent><DepartmentManager ref={deptManagerRef} departments={departments} onChange={setDepartments} companyEmployeeCount={companyEmployeeCount} /></CardContent>
+              <CardContent><DepartmentManager ref={deptManagerRef} departments={departments} onChange={setDepartments} companyEmployeeCount={companyEmployeeCount} companyId={selectedCompany || undefined} /></CardContent>
             </Card>
           </div>
 

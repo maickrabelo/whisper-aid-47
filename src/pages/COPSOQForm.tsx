@@ -41,7 +41,6 @@ const QuestionCard = memo(({ question, categoryLabel, selectedValue, onAnswer }:
           <span className="flex-shrink-0 w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center text-sm font-medium text-primary">{question.number}</span>
           <div className="flex-1">
             <p className="text-foreground font-medium mb-1">{question.text}</p>
-            <p className="text-xs text-muted-foreground">Dimensão: {categoryLabel}</p>
           </div>
         </div>
         <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2">
@@ -226,6 +225,7 @@ export default function COPSOQForm() {
               likertOptions={defaultScale}
               getOptions={(q) => COPSOQ_SCALES[(q as COPSOQGenericQuestion).scaleType] || defaultScale}
               categoryLabels={categoryLabels}
+              hideCategory
               onComplete={handleAiComplete}
               assessmentTitle={assessment?.title || 'COPSOQ II'}
               toolName="COPSOQ II"

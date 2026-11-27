@@ -642,7 +642,7 @@ export default function ClimateSurveyManagement() {
             ref={deptManagerRef}
             departments={departments}
             onChange={setDepartments}
-            companyEmployeeCount={companyEmployeeCount}
+            companyEmployeeCount={companyEmployeeCount} companyId={formData.company_id || undefined}
           />
         </div>
 

@@ -21,6 +21,7 @@ interface SoniaFormChatProps {
   questions: Question[];
   likertOptions: LikertOption[];
   categoryLabels: Record<string, string>;
+  hideCategory?: boolean;
   onComplete: (answers: Record<number, number>) => void;
   assessmentTitle: string;
   toolName: string;
@@ -47,6 +48,7 @@ export default function SoniaFormChat({
   questions,
   likertOptions,
   categoryLabels,
+  hideCategory,
   onComplete,
   assessmentTitle,
   toolName,
@@ -130,7 +132,7 @@ export default function SoniaFormChat({
                 <div className="flex gap-3">
                   <SoniaAvatarBubble />
                   <div className="bg-muted rounded-2xl rounded-bl-md px-4 py-3 max-w-[85%]">
-                    <p className="text-xs text-muted-foreground mb-1">{categoryLabels[q.category] || q.category}</p>
+                    {!hideCategory && <p className="text-xs text-muted-foreground mb-1">{categoryLabels[q.category] || q.category}</p>}
                     <p className="text-sm">{q.text}</p>
                   </div>
                 </div>
@@ -167,7 +169,7 @@ export default function SoniaFormChat({
                   <SoniaAvatarBubble />
                   <div className="bg-muted rounded-2xl rounded-bl-md px-4 py-3 max-w-[85%]">
                     <p className="text-xs text-muted-foreground mb-1">
-                      Pergunta {currentIndex + 1}/{questions.length} • {categoryLabels[currentQuestion.category] || currentQuestion.category}
+                      Pergunta {currentIndex + 1}/{questions.length}{!hideCategory && <> • {categoryLabels[currentQuestion.category] || currentQuestion.category}</>}
                     </p>
                     <p className="text-sm font-medium">{currentQuestion.text}</p>
                   </div>

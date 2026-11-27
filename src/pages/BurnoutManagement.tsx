@@ -434,7 +434,7 @@ export default function BurnoutManagement() {
                 ref={deptManagerRef}
                 departments={departments}
                 onChange={setDepartments}
-                companyEmployeeCount={companyEmployeeCount}
+                companyEmployeeCount={companyEmployeeCount} companyId={companyId || undefined}
               />
               </CardContent>
             </Card>

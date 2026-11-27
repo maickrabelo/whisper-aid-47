@@ -1178,7 +1178,21 @@ Deno.serve(async (req) => {
       const cancelAffectsLtcat = [planId, productId].some(
         (id) => !!id && (LTCAT_HOTMART_PLAN_IDS.has(id) || LTCAT_INCLUDED_HOTMART_PLAN_IDS.has(id)),
       );
-      if (cancelAffectsLtcat && buyerEmail) {
+      // Outra assinatura ativa e vigente do mesmo comprador (ex.: cancelou o mensal e assinou o anual)
+      // não pode perder acesso por causa do cancelamento da assinatura antiga.
+      let hasOtherActive = false;
+      if (buyerEmail) {
+        const { data: others } = await supabase
+          .from('subscriptions')
+          .select('id, hotmart_transaction_id, hotmart_subscriber_code, current_period_end')
+          .ilike('owner_email', buyerEmail)
+          .eq('status', 'active')
+          .gt('current_period_end', new Date().toISOString());
+        hasOtherActive = (others ?? []).some((o: any) =>
+          (!transactionId || o.hotmart_transaction_id !== transactionId) &&
+          (!subscriberCode || o.hotmart_subscriber_code !== subscriberCode));
+      }
+      if (cancelAffectsLtcat && buyerEmail && !hasOtherActive) {
         const ltcatUser = await findAuthUserByEmail(supabase, buyerEmail);
         if (ltcatUser) {
           await setLtcatAccess(
@@ -1224,7 +1238,7 @@ Deno.serve(async (req) => {
           .from('companies')
           .update({ subscription_status: 'inactive' })
           .eq('parent_subscription_id', target.id);
-      } else if (category === 'manager' && target.owner_user_id) {
+      } else if (category === 'manager' && target.owner_user_id && !hasOtherActive) {
         const { data: prof } = await supabase
           .from('profiles')
           .select('sst_manager_id')

@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { findAccountByEmail, hasProtectedRole } from './accountLookup.ts';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -23,8 +24,9 @@ serve(async (req) => {
   }
 
   try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!supabaseUrl || !supabaseServiceKey) throw new Error('Configuração do serviço indisponível.');
 
     const authHeader = req.headers.get('Authorization');
     if (!authHeader) {
@@ -110,8 +112,9 @@ serve(async (req) => {
     // Users with SST/admin/sales roles are never treated as the company login:
     // resetting them would lock the SST manager (or a collaborator) out of their own account.
     const isPrivileged = async (uid: string) => {
-      const { data } = await supabaseAdmin.from('user_roles').select('role').eq('user_id', uid);
-      return (data || []).some((r: any) => ['sst', 'admin', 'sales'].includes(r.role));
+      const { data, error } = await supabaseAdmin.from('user_roles').select('role').eq('user_id', uid);
+      if (error) throw error;
+      return hasProtectedRole((data || []).map((r: any) => r.role));
     };
 
     // Find user linked: first via profiles.company_id, then via user_companies
@@ -148,8 +151,10 @@ serve(async (req) => {
       }
 
       // Check if an auth user with this email already exists
-      const { data: existingList } = await supabaseAdmin.auth.admin.listUsers();
-      const existing = existingList?.users?.find((u: any) => u.email?.toLowerCase() === companyEmail);
+      const existing = await findAccountByEmail(
+        options => supabaseAdmin.auth.admin.listUsers(options),
+        companyEmail,
+      );
 
       if (existing && (await isPrivileged(existing.id))) {
         return new Response(
@@ -160,7 +165,7 @@ serve(async (req) => {
 
       if (existing) {
         userId = existing.id;
-        email = existing.email!;
+        email = existing.email || companyEmail;
         const { error: updErr } = await supabaseAdmin.auth.admin.updateUserById(userId, {
           password: tempPassword,
           email_confirm: true,
@@ -174,8 +179,9 @@ serve(async (req) => {
           user_metadata: { full_name: company.name },
         });
         if (createErr) throw createErr;
-        userId = created.user!.id;
-        email = created.user!.email!;
+        if (!created.user?.email) throw new Error('Não foi possível criar o acesso da empresa.');
+        userId = created.user.id;
+        email = created.user.email;
       }
 
       // Ensure profile points to this company

@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Corrigir identificação de conta existente ao gerar acesso da Aupa Food; seis testes passaram e o botão real recusou com segurança em sessão de teste autenticada, preservando papéis e senha da gestora.
+- [ ] Criar acesso exclusivo da Aupa Food: aguarda outro e-mail informado pelo usuário, pois o atual pertence a uma gestora.
+
 - [x] Corrigir preparação S-2240: cadastro individual de trabalhadores por GHE e número do processo para agente judicial/administrativo; validar regras e fluxo.
 
 - [x] Impedir sobreposição nas assinaturas dos PDFs PGR e psicossociais, com quebra de linha e altura dinâmica; validar visualmente o caso do Colégio Adventista de Manaus.

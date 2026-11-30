@@ -14,3 +14,4 @@ DialogContent must ignore outside clicks and Escape by default; this prevents ac
 - Every Hotmart plan/offer that is sold must exist as a `subscription_plans` row and be mapped in `hotmart_product_plans` by Hotmart plan id + offer code before the first purchase; an unmapped offer silently falls back to the default Sr.SMS row, recording the wrong monthly amount and plan.
 - Psychosocial assessment sector lists can import sectors from the company's latest PGR GHEs via DepartmentManager's companyId prop; avoids re-typing data already registered.
 - LTCAT PDF groups each GHE box with its own exposures and conclusions; keeps per-sector reading aligned with the PGR layout.
+- Company credential generation must paginate Auth email lookups and fail closed on role lookup errors; existing protected accounts must never fall through to duplicate creation or company password resets.

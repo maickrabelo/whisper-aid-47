@@ -14,6 +14,8 @@ export interface AgentDeclaration {
 export interface S2240Settings {
   environment: '1' | '2'; conditionDate: string; obligationDate: string; establishment: string; local: '1' | '2';
   cpf: string; council: string; councilName: string; councilNumber: string; uf: string; reviewed: boolean;
+  /** GHE ids declared with no harmful agent (09.01.001) when the inventory lists none. */
+  gheAbsence?: Record<string, boolean>;
 }
 const absence = '09.01.001';
 const needsDescription = new Set(['01.01.001','01.02.001','01.03.001','01.04.001','01.05.001','01.06.001','01.07.001','01.08.001','01.09.001','01.10.001','01.12.001','01.13.001','01.14.001','01.15.001','01.16.001','01.17.001','01.18.001','05.01.001']);
@@ -53,7 +55,7 @@ export function validateS2240(companyCnpj: string, groups: S2240Group[], risks: 
       seen.add(key);
     }
     const relevant = risks.filter(r => r.ghe_id === g.id && (r.esocial_agent_code || ['fisico','quimico','biologico'].includes(r.category)));
-    if (!relevant.length) errors.push(`${label}: declare explicitamente os agentes ou a ausência técnica no inventário.`);
+    if (!relevant.length && !s.gheAbsence?.[g.id]) errors.push(`${label}: sem agente físico, químico ou biológico no inventário — marque "Ausência de agente nocivo (09.01.001)" neste GHE ou cadastre o risco no inventário do PGR.`);
     if (relevant.length > 999) errors.push(`${label}: mais de 999 agentes.`);
     const codes = relevant.map(r => declarations[r.id]?.code);
     if (new Set(codes).size !== codes.length) errors.push(`${label}: agentes duplicados.`);
@@ -94,7 +96,7 @@ export function buildS2240Files(cnpj: string, groups: S2240Group[], risks: S2240
       const measurement = a.assessment === '1' ? tag('intConc',a.value) + (['01.18.001','02.01.014'].includes(a.code) ? tag('limTol',a.limit) : '') + tag('unMed',a.unit) + tag('tecMedicao',a.technique) : '';
       const epi = a.epi === '2' ? tag('eficEpi',a.epiEffective) + a.documents.split(/[,;\n]/).map(d => d.trim()).filter(Boolean).map(d => `<epi>${tag('docAval',d)}</epi>`).join('') + `<epiCompl>${tag('medProtecao',a.measures)}${tag('condFuncto',a.functioning)}${tag('usoInint',a.continuous)}${tag('przValid',a.validity)}${tag('periodicTroca',a.replacement)}${tag('higienizacao',a.hygiene)}</epiCompl>` : '';
       return `<agNoc>${tag('codAgNoc',a.code)}${a.description.trim() ? tag('dscAgNoc',a.description) : ''}${tag('tpAval',a.assessment)}${measurement}${a.code === '05.01.001' ? tag('nrProcJud',a.processNumber.replace(/\D/g, '')) : ''}<epcEpi>${tag('utilizEPC',a.epc)}${a.epc === '2' ? tag('eficEpc',a.epcEffective) : ''}${tag('utilizEPI',a.epi)}${epi}</epcEpi></agNoc>`;
-    }).join('');
+    }).join('') || (s.gheAbsence?.[g.id] ? `<agNoc>${tag('codAgNoc',absence)}</agNoc>` : '');
     for (const w of g.pgr_ghe_workers) {
       const id = eventId(cnpj,now,sequenceBase + files.length + 1);
       const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<!-- PREPARAÇÃO SEM ASSINATURA XML. NÃO TRANSMITIDA. AMBIENTE ${s.environment}. -->\n<eSocial xmlns="http://www.esocial.gov.br/schema/evt/evtExpRisco/v_S_01_03_00"><evtExpRisco Id="${id}"><ideEvento><indRetif>1</indRetif><tpAmb>${s.environment}</tpAmb><procEmi>1</procEmi><verProc>SRSMS-EXPORT-1</verProc></ideEvento><ideEmpregador><tpInsc>1</tpInsc>${tag('nrInsc',normalizeRegistration(cnpj).slice(0,8))}</ideEmpregador><ideVinculo>${tag('cpfTrab',w.cpf.replace(/\D/g,''))}${tag('matricula',w.registration_number?.trim())}</ideVinculo><infoExpRisco>${tag('dtIniCondicao',s.conditionDate)}<infoAmb>${tag('localAmb',s.local)}${tag('dscSetor',g.sector ?? g.name)}<tpInsc>1</tpInsc>${tag('nrInsc',normalizeRegistration(s.establishment))}</infoAmb><infoAtiv>${tag('dscAtivDes',g.activities_description)}</infoAtiv>${agents}<respReg>${tag('cpfResp',s.cpf.replace(/\D/g,''))}${tag('ideOC',s.council)}${s.council === '9' ? tag('dscOC',s.councilName) : ''}${tag('nrOC',s.councilNumber)}${tag('ufOC',s.uf)}</respReg></infoExpRisco></evtExpRisco></eSocial>\n`;

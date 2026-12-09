@@ -110,6 +110,11 @@ export function S2240ExportPanel({ documentId, cnpj, responsibleCpf }: { documen
         </>}
       </div>;
     })}
+    {groups.filter(g => !risks.some(r => r.ghe_id === g.id && (r.esocial_agent_code || ['fisico','quimico','biologico'].includes(r.category)))).map(g => <div key={`abs-${g.id}`} className="space-y-2 rounded-md border p-3">
+      <h4 className="break-words font-medium">{g.name} — sem agentes nocivos da Tabela 24</h4>
+      <Label className="flex items-start gap-2"><Checkbox aria-label={`Ausência de agente nocivo — ${g.name}`} checked={!!settings.gheAbsence?.[g.id]} onCheckedChange={v => { setReady(null); setIssues([]); setSettings(s => ({ ...s, reviewed:false, gheAbsence:{ ...s.gheAbsence, [g.id]: v === true } })); }} /><span className="text-sm">09.01.001 — Ausência de agente nocivo ou de atividades previstas no Anexo IV</span></Label>
+      <p className="text-xs text-muted-foreground">Se houver exposição a agente físico, químico ou biológico, cadastre o risco no inventário do PGR em vez de marcar esta opção.</p>
+    </div>)}
     <Label className="flex items-start gap-2"><Checkbox aria-label="Confirmar revisão técnica do S-2240" checked={settings.reviewed} onCheckedChange={v => change('reviewed',v === true)} /><span className="text-sm leading-relaxed">Confirmei a revisão pelo responsável técnico, as matrículas no eSocial, as datas e o estabelecimento cadastrado. Os códigos refletem o enquadramento técnico, não apenas a existência de riscos no PGR. {settings.environment === '1' && 'São dados reais autorizados, não simulações.'}</span></Label>
     {issues.length > 0 && <div role="alert" className="space-y-1 text-sm text-destructive"><p className="font-medium">Corrija as pendências antes de exportar:</p><ul className="list-disc space-y-1 pl-5">{issues.map(issue => <li className="break-words" key={issue}>{issue}</li>)}</ul></div>}
     <Button disabled={busy} onClick={() => void prepare()} className="w-full gap-2">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileCode className="h-4 w-4" />} Validar e preparar S-2240</Button>

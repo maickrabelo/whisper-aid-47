@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { sendWelcomeEmail } from "../_shared/welcome-email.ts";
+import { ensureCreatorCompanyAccess } from "../_shared/link-company-creator.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -268,7 +269,17 @@ Deno.serve(async (req) => {
         );
         }
 
-        return json({ success: true, company_id: existingCompany.id, already_linked: true });
+        const alreadyLinked = await ensureCreatorCompanyAccess(supabase, userId, existingCompany.id);
+        if (!alreadyLinked.linked && alreadyLinked.error) {
+          console.error("[CREATE-SST-COMPANY] creator link failed", alreadyLinked.error);
+        }
+
+        return json({
+          success: true,
+          company_id: existingCompany.id,
+          already_linked: true,
+          creator_linked: alreadyLinked.linked,
+        });
       }
 
       if ((assignments ?? []).length > 0) {
@@ -321,7 +332,17 @@ Deno.serve(async (req) => {
       );
         }
 
-      return json({ success: true, company_id: existingCompany.id, recovered_orphan: true });
+      const recoveredLink = await ensureCreatorCompanyAccess(supabase, userId, existingCompany.id);
+      if (!recoveredLink.linked && recoveredLink.error) {
+        console.error("[CREATE-SST-COMPANY] creator link failed", recoveredLink.error);
+      }
+
+      return json({
+        success: true,
+        company_id: existingCompany.id,
+        recovered_orphan: true,
+        creator_linked: recoveredLink.linked,
+      });
     }
 
     if (!hasAvailableSlot) {
@@ -394,7 +415,17 @@ Deno.serve(async (req) => {
       console.error("[CREATE-SST-COMPANY] User creation failed (company still created)", userCreationErr);
     }
 
-    return json({ success: true, company_id: newCompanyId, recovered_orphan: false });
+    const newCompanyLink = await ensureCreatorCompanyAccess(supabase, userId, newCompanyId);
+    if (!newCompanyLink.linked && newCompanyLink.error) {
+      console.error("[CREATE-SST-COMPANY] creator link failed", newCompanyLink.error);
+    }
+
+    return json({
+      success: true,
+      company_id: newCompanyId,
+      recovered_orphan: false,
+      creator_linked: newCompanyLink.linked,
+    });
   } catch (error: any) {
     console.error("[CREATE-SST-COMPANY] ERROR", error);
     return json({ error: error?.message ?? "Erro interno ao cadastrar empresa." }, 500);

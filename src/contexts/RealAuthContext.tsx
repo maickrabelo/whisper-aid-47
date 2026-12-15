@@ -1,54 +1,16 @@
-import React, { createContext, useContext, useEffect, useState, useRef } from 'react';
-import { User, Session } from '@supabase/supabase-js';
+import React, { useEffect, useState, useRef } from 'react';
+import type { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
 import { sendAccessLog } from '@/hooks/useAccessLogger';
+import { AuthContext } from './realAuthContextShared';
+import type { PaymentStatus, Profile, UserCompany, UserRole } from './realAuthContextShared';
 
-type UserRole = 'admin' | 'company' | 'sst' | 'pending' | 'partner' | 'affiliate' | 'sales' | null;
-
-interface Profile {
-  id: string;
-  full_name: string | null;
-  company_id: string | null;
-  sst_manager_id: string | null;
-  must_change_password: boolean | null;
-  password_reset_reason: string | null;
-}
-
-export interface UserCompany {
-  id: string;
-  name: string;
-  cnpj: string | null;
-  logo_url: string | null;
-}
-
-export type PaymentStatus = 'ok' | 'overdue_warning' | 'overdue_critical' | 'blocked';
-
-interface AuthContextType {
-  user: User | null;
-  session: Session | null;
-  profile: Profile | null;
-  role: UserRole;
-  availableRoles: UserRole[];
-  switchRole: (newRole: UserRole) => void;
-  isLoading: boolean;
-  isTrialExpired: boolean;
-  trialEndsAt: string | null;
-  paymentStatus: PaymentStatus;
-  daysOverdue: number;
-  companies: UserCompany[];
-  activeCompanyId: string | null;
-  switchCompany: (companyId: string) => Promise<void>;
-  signOut: () => Promise<void>;
-  refreshRole: () => Promise<void>;
-  refreshTrialStatus: () => Promise<void>;
-}
-
+export { useRealAuth } from './realAuthContextShared';
+export type { AuthContextType, PaymentStatus, Profile, UserCompany, UserRole } from './realAuthContextShared';
 
 const ROLE_OVERRIDE_KEY = 'active_role_override';
-
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const RealAuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
@@ -651,12 +613,4 @@ export const RealAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       {children}
     </AuthContext.Provider>
   );
-};
-
-export const useRealAuth = () => {
-  const context = useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error('useRealAuth must be used within a RealAuthProvider');
-  }
-  return context;
 };

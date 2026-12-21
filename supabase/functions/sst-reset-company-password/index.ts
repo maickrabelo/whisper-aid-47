@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
-import { findAccountByEmail, hasProtectedRole } from './accountLookup.ts';
+import { type CompanyLogin, decideCompanyLogin, findAccountByEmail, hasProtectedRole } from './accountLookup.ts';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -117,98 +117,130 @@ serve(async (req) => {
       return hasProtectedRole((data || []).map((r: any) => r.role));
     };
 
-    // Find user linked: first via profiles.company_id, then via user_companies
-    let userId: string | null = null;
-    let email: string | null = null;
-
-    const { data: profileMatches } = await supabaseAdmin
+    // Non-protected logins already linked to the company (profile or multi-company link).
+    const { data: profileMatches, error: profileErr } = await supabaseAdmin
       .from('profiles')
       .select('id')
       .eq('company_id', company_id);
-    const { data: ucMatches } = await supabaseAdmin
+    if (profileErr) throw profileErr;
+    const { data: ucMatches, error: ucErr } = await supabaseAdmin
       .from('user_companies')
       .select('user_id')
       .eq('company_id', company_id);
-    const candidates = [
-      ...(profileMatches || []).map((p: any) => p.id),
-      ...(ucMatches || []).map((u: any) => u.user_id),
-    ];
+    if (ucErr) throw ucErr;
+    const candidates = [...new Set([
+      ...(profileMatches || []).map((p: any) => p.id as string),
+      ...(ucMatches || []).map((u: any) => u.user_id as string),
+    ])];
+
+    const logins: CompanyLogin[] = [];
     for (const cid of candidates) {
-      if (!(await isPrivileged(cid))) { userId = cid; break; }
+      if (await isPrivileged(cid)) continue;
+      const { data: authData } = await supabaseAdmin.auth.admin.getUserById(cid);
+      const loginEmail = authData?.user?.email;
+      if (!loginEmail) continue;
+      const { data: prof } = await supabaseAdmin.from('profiles').select('company_id').eq('id', cid).maybeSingle();
+      const { data: links, error: linksErr } = await supabaseAdmin.from('user_companies').select('company_id').eq('user_id', cid);
+      if (linksErr) throw linksErr;
+      const shared = (!!prof?.company_id && prof.company_id !== company_id)
+        || (links || []).some((l: any) => l.company_id !== company_id);
+      logins.push({ id: cid, email: loginEmail, shared });
     }
 
+    const companyEmail = (company as any).email?.toString().trim().toLowerCase() || null;
+    const emailAlreadyLinked = !!companyEmail && logins.some(l => l.email.toLowerCase() === companyEmail);
 
-    const tempPassword = generateTempPassword(company.name);
-
-    if (!userId) {
-      // No user linked yet (orphan company): create one on the fly using the company email.
-      const companyEmail = (company as any).email?.toString().trim().toLowerCase();
-      if (!companyEmail) {
-        return new Response(
-          JSON.stringify({ success: false, error: 'Empresa sem email cadastrado. Edite a empresa e adicione um email antes de resetar a senha.' }),
-          { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 400 }
-        );
-      }
-
-      // Check if an auth user with this email already exists
-      const existing = await findAccountByEmail(
+    let existing: { id: string; protectedRole: boolean } | null = null;
+    if (companyEmail && !emailAlreadyLinked) {
+      const account = await findAccountByEmail(
         options => supabaseAdmin.auth.admin.listUsers(options),
         companyEmail,
       );
+      if (account) existing = { id: account.id, protectedRole: await isPrivileged(account.id) };
+    }
 
-      if (existing && (await isPrivileged(existing.id))) {
-        return new Response(
-          JSON.stringify({ success: false, error: 'O e-mail desta empresa já é usado como login de gestora SST ou colaborador. Edite a empresa e informe outro e-mail antes de gerar o acesso.' }),
-          { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 400 }
-        );
+    const decision = decideCompanyLogin({ companyEmail, logins, existing });
+    const tempPassword = generateTempPassword(company.name);
+    const fail = (error: string, status = 400) => new Response(
+      JSON.stringify({ success: false, error }),
+      { headers: { ...corsHeaders, "Content-Type": "application/json" }, status },
+    );
+
+    if (decision.action === 'missing_email') {
+      return fail('Empresa sem email cadastrado. Edite a empresa e adicione um email antes de resetar a senha.');
+    }
+    if (decision.action === 'blocked_protected') {
+      return fail('O e-mail desta empresa já é usado como login de gestora SST ou colaborador. Edite a empresa e informe outro e-mail antes de gerar o acesso.');
+    }
+
+    let userId: string;
+    let email: string;
+    let notice: string | null = null;
+
+    if (decision.action === 'create') {
+      const { data: created, error: createErr } = await supabaseAdmin.auth.admin.createUser({
+        email: decision.email,
+        password: tempPassword,
+        email_confirm: true,
+        user_metadata: { full_name: company.name },
+      });
+      if (createErr) throw createErr;
+      if (!created.user?.email) throw new Error('Não foi possível criar o acesso da empresa.');
+      userId = created.user.id;
+      email = created.user.email;
+      if (logins.length) {
+        notice = `Um novo acesso foi criado para ${email}. O acesso anterior (${logins[0].email}) continua ativo porque também é usado em outras empresas ou por outras pessoas.`;
       }
-
-      if (existing) {
-        userId = existing.id;
-        email = existing.email || companyEmail;
-        const { error: updErr } = await supabaseAdmin.auth.admin.updateUserById(userId, {
-          password: tempPassword,
-          email_confirm: true,
-        });
-        if (updErr) throw updErr;
-      } else {
-        const { data: created, error: createErr } = await supabaseAdmin.auth.admin.createUser({
-          email: companyEmail,
-          password: tempPassword,
-          email_confirm: true,
-          user_metadata: { full_name: company.name },
-        });
-        if (createErr) throw createErr;
-        if (!created.user?.email) throw new Error('Não foi possível criar o acesso da empresa.');
-        userId = created.user.id;
-        email = created.user.email;
-      }
-
-      // Ensure profile points to this company
-      await supabaseAdmin
-        .from('profiles')
-        .upsert({ id: userId, full_name: company.name, company_id: company_id, must_change_password: true }, { onConflict: 'id' });
-
-      // Ensure 'company' role
-      await supabaseAdmin.from('user_roles').delete().eq('user_id', userId);
-      await supabaseAdmin.from('user_roles').insert({ user_id: userId, role: 'company' });
     } else {
-      // Get auth user (email)
+      userId = decision.userId;
       const { data: authUserData, error: getUserErr } = await supabaseAdmin.auth.admin.getUserById(userId);
-      if (getUserErr || !authUserData?.user?.email) {
-        return new Response(
-          JSON.stringify({ success: false, error: 'Email do usuário não encontrado.' }),
-          { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 404 }
-        );
-      }
-      email = authUserData.user.email;
-
-      // Reset password + force change on next login
+      if (getUserErr || !authUserData?.user?.email) return fail('Email do usuário não encontrado.', 404);
+      const changeTo = decision.action === 'change_email' ? decision.email : null;
       const { error: updateErr } = await supabaseAdmin.auth.admin.updateUserById(userId, {
+        ...(changeTo ? { email: changeTo } : {}),
         password: tempPassword,
         email_confirm: true,
       });
       if (updateErr) throw updateErr;
+      email = changeTo || authUserData.user.email;
+      if (changeTo) notice = `O e-mail de acesso foi atualizado de ${authUserData.user.email} para ${changeTo}.`;
+      if (decision.action === 'reset' && decision.keptOldEmail) {
+        notice = `O e-mail cadastrado na empresa (${companyEmail}) já é o login de uma gestora ou colaborador, então o acesso continua em ${email}. Para trocar, informe outro e-mail no cadastro da empresa.`;
+      }
+      if (decision.action === 'adopt' && logins.length) {
+        notice = `O acesso passou a ser ${email}. O acesso anterior (${logins[0].email}) continua ativo.`;
+      }
+    }
+
+    if (decision.action === 'create' || decision.action === 'adopt') {
+      // Link the login to this company without touching what it already has.
+      const { data: currentProfile } = await supabaseAdmin
+        .from('profiles')
+        .select('company_id, full_name')
+        .eq('id', userId)
+        .maybeSingle();
+      const { error: profErr } = await supabaseAdmin.from('profiles').upsert({
+        id: userId,
+        full_name: currentProfile?.full_name || company.name,
+        company_id: currentProfile?.company_id || company_id,
+        must_change_password: true,
+      }, { onConflict: 'id' });
+      if (profErr) throw profErr;
+
+      if (currentProfile?.company_id && currentProfile.company_id !== company_id) {
+        const { error: linkErr } = await supabaseAdmin.from('user_companies').upsert([
+          { user_id: userId, company_id: currentProfile.company_id, is_default: true },
+          { user_id: userId, company_id, is_default: false },
+        ], { onConflict: 'user_id,company_id', ignoreDuplicates: true });
+        if (linkErr) throw linkErr;
+      }
+
+      const { data: companyRole } = await supabaseAdmin
+        .from('user_roles').select('id').eq('user_id', userId).eq('role', 'company').limit(1);
+      if (!companyRole?.length) {
+        const { error: roleErr } = await supabaseAdmin.from('user_roles').insert({ user_id: userId, role: 'company' });
+        if (roleErr) throw roleErr;
+      }
     }
 
     await supabaseAdmin
@@ -274,6 +306,7 @@ serve(async (req) => {
         email,
         tempPassword,
         emailSent,
+        notice,
         relatedCompanies: relatedCompanies || [{ name: company.name, cnpj: company.cnpj }],
       }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200 }

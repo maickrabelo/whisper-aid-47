@@ -16,3 +16,4 @@ DialogContent must ignore outside clicks and Escape by default; this prevents ac
 - LTCAT PDF groups each GHE box with its own exposures and conclusions; keeps per-sector reading aligned with the PGR layout.
 - Company credential generation must paginate Auth email lookups and fail closed on role lookup errors; existing protected accounts must never fall through to duplicate creation or company password resets.
 - Keep the authentication context object and `useRealAuth` in `realAuthContextShared.ts`, separate from the provider, so Vite HMR cannot create mismatched context instances.
+- Generating a company's access follows the e-mail registered on the company: a login exclusive to that company has its e-mail updated, while shared or protected logins are never rewritten; the pure decision lives in `sst-reset-company-password/accountLookup.ts`.

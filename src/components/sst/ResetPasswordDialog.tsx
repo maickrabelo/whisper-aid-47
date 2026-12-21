@@ -21,6 +21,7 @@ interface ResetResult {
   email: string;
   tempPassword: string;
   emailSent?: boolean;
+  notice?: string | null;
   relatedCompanies: { name: string; cnpj: string | null }[];
 }
 
@@ -68,6 +69,7 @@ const ResetPasswordDialog: React.FC<ResetPasswordDialogProps> = ({
         email: data.email,
         tempPassword: data.tempPassword,
         emailSent: data.emailSent,
+        notice: data.notice,
         relatedCompanies: data.relatedCompanies || [{ name: company.name, cnpj: company.cnpj || null }],
       });
 
@@ -144,6 +146,11 @@ const ResetPasswordDialog: React.FC<ResetPasswordDialogProps> = ({
           </div>
         ) : (
           <div className="space-y-4">
+            {result.notice && (
+              <p className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs text-foreground">
+                {result.notice}
+              </p>
+            )}
             {/* Email */}
             <div className="space-y-1.5">
               <label className="text-sm font-medium text-foreground">Email de acesso</label>

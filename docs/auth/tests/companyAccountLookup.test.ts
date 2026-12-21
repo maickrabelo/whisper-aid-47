@@ -41,3 +41,44 @@ describe('company access account lookup', () => {
     expect(hasProtectedRole(['sales'])).toBe(true);
   });
 });
+import { decideCompanyLogin } from '../../../supabase/functions/sst-reset-company-password/accountLookup';
+
+describe('company login follows the e-mail registered on the company', () => {
+  const old = { id: 'old', email: 'antigo@empresa.test', shared: false };
+
+  test('an edited company e-mail replaces the e-mail of its own login', () => {
+    expect(decideCompanyLogin({ companyEmail: 'novo@empresa.test', logins: [old], existing: null }))
+      .toEqual({ action: 'change_email', userId: 'old', email: 'novo@empresa.test' });
+  });
+
+  test('an unchanged e-mail only resets the password', () => {
+    expect(decideCompanyLogin({ companyEmail: 'antigo@empresa.test', logins: [{ ...old, email: 'Antigo@Empresa.test' }], existing: null }))
+      .toEqual({ action: 'reset', userId: 'old' });
+  });
+
+  test('a login shared with other companies keeps its e-mail and a new login is created', () => {
+    expect(decideCompanyLogin({ companyEmail: 'novo@empresa.test', logins: [{ ...old, shared: true }], existing: null }))
+      .toEqual({ action: 'create', email: 'novo@empresa.test' });
+  });
+
+  test('with several people in the company nobody has the e-mail rewritten', () => {
+    const decision = decideCompanyLogin({ companyEmail: 'novo@empresa.test', logins: [old, { id: 'colab', email: 'c@empresa.test', shared: false }], existing: null });
+    expect(decision).toEqual({ action: 'create', email: 'novo@empresa.test' });
+  });
+
+  test('a new e-mail that already has an account uses that account', () => {
+    expect(decideCompanyLogin({ companyEmail: 'novo@empresa.test', logins: [old], existing: { id: 'other', protectedRole: false } }))
+      .toEqual({ action: 'adopt', userId: 'other' });
+  });
+
+  test('a manager e-mail is never taken over: the previous login is kept', () => {
+    expect(decideCompanyLogin({ companyEmail: 'gestora@sst.test', logins: [old], existing: { id: 'sst', protectedRole: true } }))
+      .toEqual({ action: 'reset', userId: 'old', keptOldEmail: true });
+    expect(decideCompanyLogin({ companyEmail: 'gestora@sst.test', logins: [], existing: { id: 'sst', protectedRole: true } }))
+      .toEqual({ action: 'blocked_protected' });
+  });
+
+  test('a company without e-mail and without login cannot get access', () => {
+    expect(decideCompanyLogin({ companyEmail: null, logins: [], existing: null })).toEqual({ action: 'missing_email' });
+  });
+});

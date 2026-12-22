@@ -25,8 +25,6 @@ import {
 import srSmsLogo from '@/assets/sr-sms-logo.png.asset.json';
 import usePageSEO from '@/hooks/usePageSEO';
 
-const HOTMART_URL = 'https://pay.hotmart.com/Y106371701W?off=cxxuc6kw&checkoutMode=6';
-const HOTMART_ANNUAL_URL = 'https://pay.hotmart.com/Y106371701W?off=yvxqo18j&checkoutMode=6';
 const WHATSAPP_URL = 'https://wa.me/5527998443852?text=' + encodeURIComponent('Olá! Quero conhecer o Sr.SMS.');
 
 const features = [
@@ -56,8 +54,8 @@ const planFeatures = [
 
 const faqs = [
   { q: 'O que é o Sr.SMS?', a: 'Plataforma completa de gestão de riscos psicossociais, burnout, clima organizacional e PGR, em conformidade com a NR-01 e NR-17.' },
-  { q: 'Quanto custa?', a: 'R$ 97,90 por mês, com todas as ferramentas liberadas. Sem taxa de adesão e sem limite de uso.' },
-  { q: 'Como funciona a contratação?', a: 'A contratação é feita exclusivamente pela Hotmart. Após o pagamento você recebe as credenciais por e-mail.' },
+  { q: 'Como consultar as condições de aquisição?', a: 'Entre em contato com nossa equipe pelo WhatsApp para conhecer as opções e receber uma proposta para sua empresa.' },
+  { q: 'Como funciona a contratação?', a: 'Fale com nossa equipe comercial pelo WhatsApp. Vamos orientar você sobre a aquisição e o acesso à plataforma.' },
   { q: 'Quais avaliações estão incluídas?', a: 'HSE-IT (35 questões), COPSOQ II (40 questões), Burnout (20 questões) e Pesquisa de Clima personalizável.' },
   { q: 'Posso atender mais de uma empresa?', a: 'Sim. Multi-empresa com segmentação por departamentos e GHEs — ideal para gestoras SST e consultorias.' },
   { q: 'O sistema gera o PGR?', a: 'Sim. Inventário, GHEs, matriz de riscos e plano de ação de 12 meses prontos para auditoria.' },
@@ -74,7 +72,7 @@ const Wave = ({ from = 'hsl(var(--primary))', to = 'hsl(var(--background))' }: {
 const Index = () => {
   usePageSEO({
     title: 'Sr.SMS — Riscos Psicossociais, Burnout, Clima e PGR | NR-01',
-    description: 'Plataforma completa para gestão de riscos psicossociais conforme NR-01: HSE-IT, COPSOQ II, Burnout, Clima e PGR. R$ 97,90/mês.',
+    description: 'Plataforma completa para gestão de riscos psicossociais conforme NR-01: HSE-IT, COPSOQ II, Burnout, Clima e PGR. Entre em contato para conhecer as condições de aquisição.',
   });
 
   return (
@@ -99,16 +97,16 @@ const Index = () => {
                   com método.
                 </h1>
                 <p className="text-lg md:text-xl text-cream/80 mb-10 max-w-xl leading-relaxed">
-                  HSE-IT, COPSOQ II, Burnout, Clima e PGR — toda a NR-01 numa só plataforma, por{' '}
-                  <strong className="text-lime">R$ 97,90/mês</strong>.
+                  HSE-IT, COPSOQ II, Burnout, Clima e PGR — toda a NR-01 numa só plataforma.
+                  Fale com nossa equipe para conhecer as condições de aquisição.
                 </p>
                 <div className="flex flex-col sm:flex-row gap-3">
                   <Button
                     size="lg"
-                    onClick={() => window.open(HOTMART_URL, '_blank')}
+                    onClick={() => window.open(WHATSAPP_URL, '_blank', 'noopener,noreferrer')}
                     className="rounded-full bg-lime text-forest-deep hover:bg-lime-bright font-semibold shadow-lime h-14 px-8 text-base group"
                   >
-                    Assinar agora
+                    Consultar aquisição
                     <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
                   </Button>
                   <Button
@@ -122,30 +120,31 @@ const Index = () => {
                 </div>
                 <div className="flex items-center gap-2 mt-8 text-sm text-cream/60">
                   <ShieldCheck className="h-4 w-4 text-lime" />
-                  <span>NR-01 · LGPD · Pagamento seguro via Hotmart</span>
+                  <span>NR-01 · LGPD · Atendimento comercial</span>
                 </div>
               </div>
 
-              {/* Card preço — pílula grande */}
+              {/* Contato comercial */}
               <div className="lg:col-span-5 animate-fade-in" style={{ animationDelay: '0.15s' }}>
                 <div className="relative">
                   <div className="absolute -inset-1 rounded-[2rem] bg-lime/20 blur-xl" />
                   <div className="relative bg-cream text-forest-deep rounded-[2rem] shadow-2xl p-8 md:p-10">
                     <div className="flex items-center justify-between mb-6">
                       <img src={srSmsLogo.url} alt="Sr.SMS" className="h-16 object-contain" />
-                      <span className="pill bg-forest text-lime text-xs">Plano único</span>
+                      <span className="pill bg-forest text-lime text-xs">Fale conosco</span>
                     </div>
-                    <p className="text-sm text-forest-mid/70 mb-2">Todas as ferramentas liberadas</p>
-                    <div className="flex items-baseline gap-1 mb-6">
-                      <span className="font-display text-6xl font-bold text-forest">R$ 97,90</span>
-                      <span className="text-forest-mid/60">/mês</span>
+                    <p className="text-sm text-forest-mid/70 mb-2">Aquisição da plataforma</p>
+                    <div className="mb-6">
+                      <p className="font-display text-3xl font-bold text-forest mb-3">Converse com nossa equipe</p>
+                      <p className="text-forest-mid/80">WhatsApp: +55 27 99844-3852</p>
+                      <a href="mailto:sr.smsapp@gmail.com" className="text-forest-mid/80 underline">sr.smsapp@gmail.com</a>
                     </div>
                     <Button
                       size="lg"
                       className="w-full rounded-full bg-forest text-lime hover:bg-forest-deep h-12 font-semibold"
-                      onClick={() => window.open(HOTMART_URL, '_blank')}
+                      onClick={() => window.open(WHATSAPP_URL, '_blank', 'noopener,noreferrer')}
                     >
-                      Assinar pela Hotmart
+                      Solicitar proposta
                     </Button>
                   </div>
                 </div>
@@ -223,39 +222,24 @@ const Index = () => {
           </div>
         </section>
 
-        {/* PRICING — bloco lima dramático */}
+        {/* Aquisição por contato */}
         <section id="planos" className="py-24 bg-cream relative">
           <div className="container mx-auto max-w-5xl px-4">
             <div className="rounded-[2.5rem] overflow-hidden shadow-soft bg-forest text-cream grid md:grid-cols-2">
               {/* Esquerda — pitch */}
               <div className="p-10 md:p-14 relative overflow-hidden">
-                <span className="pill bg-lime/15 text-lime border border-lime/30 mb-6">Plano único</span>
+                <span className="pill bg-lime/15 text-lime border border-lime/30 mb-6">Aquisição</span>
                 <h2 className="font-display text-4xl md:text-5xl font-bold leading-[1.05] mb-5">
-                  Um plano.<br />
-                  <span className="text-lime italic font-normal">Todas as ferramentas.</span>
+                  Conheça a plataforma.<br />
+                  <span className="text-lime italic font-normal">Fale com nossa equipe.</span>
                 </h2>
                 <p className="text-cream/75 text-lg leading-relaxed mb-8">
-                  Sem upsell, sem cobrança por usuário, sem limite de avaliações. Cobrança via Hotmart.
+                  Entre em contato para conhecer as opções de contratação e escolher a solução para sua empresa.
                 </p>
-                <div className="space-y-4">
-                  <div>
-                    <div className="text-cream/50 text-xs uppercase tracking-widest font-bold mb-1">Mensal</div>
-                    <div className="flex items-baseline gap-2">
-                      <span className="font-display text-4xl md:text-5xl font-bold text-lime">R$ 97,90</span>
-                      <span className="text-cream/60">/mês</span>
-                    </div>
-                  </div>
-                  <div className="pt-4 border-t border-cream/10">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="text-cream/50 text-xs uppercase tracking-widest font-bold">Anual</span>
-                      <span className="pill bg-lime text-forest-deep border-0 text-[10px] px-2 py-0.5 font-bold">Economize ~17%</span>
-                    </div>
-                    <div className="flex items-baseline gap-2">
-                      <span className="font-display text-4xl md:text-5xl font-bold text-lime">R$ 979,00</span>
-                      <span className="text-cream/60">/ano</span>
-                    </div>
-                    <div className="text-cream/50 text-xs mt-1">Equivalente a R$ 81,58/mês</div>
-                  </div>
+                <div className="space-y-3">
+                  <p className="font-display text-2xl font-bold text-lime">Atendimento comercial</p>
+                  <p className="text-cream/80">WhatsApp: +55 27 99844-3852</p>
+                  <a href="mailto:sr.smsapp@gmail.com" className="inline-block text-cream/80 underline">sr.smsapp@gmail.com</a>
                 </div>
               </div>
 
@@ -274,26 +258,18 @@ const Index = () => {
                 <div className="flex flex-col gap-2">
                   <Button
                     size="lg"
-                    onClick={() => window.open(HOTMART_ANNUAL_URL, '_blank')}
+                    onClick={() => window.open(WHATSAPP_URL, '_blank', 'noopener,noreferrer')}
                     className="rounded-full bg-forest text-lime hover:bg-forest-deep h-12 font-semibold"
                   >
-                    Assinar anual — R$ 979,00 <ArrowRight className="ml-2 h-4 w-4" />
+                    Falar com a equipe comercial <ArrowRight className="ml-2 h-4 w-4" />
                   </Button>
                   <Button
                     size="lg"
-                    onClick={() => window.open(HOTMART_URL, '_blank')}
+                    onClick={() => window.open('mailto:sr.smsapp@gmail.com', '_self')}
                     variant="outline"
                     className="rounded-full border-forest bg-transparent text-forest hover:bg-forest hover:text-lime h-12 font-semibold"
                   >
-                    Assinar mensal — R$ 97,90/mês
-                  </Button>
-                  <Button
-                    size="lg"
-                    variant="ghost"
-                    onClick={() => window.open(WHATSAPP_URL, '_blank')}
-                    className="rounded-full text-forest/70 hover:bg-forest/5 h-11"
-                  >
-                    Tirar dúvidas
+                    Entrar em contato por e-mail
                   </Button>
                 </div>
               </div>
@@ -330,7 +306,7 @@ const Index = () => {
         </section>
 
         {/* CTA final */}
-        <section className="relative bg-forest-deep text-cream overflow-hidden">
+        <section id="contato" className="relative bg-forest-deep text-cream overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-br from-forest-deep via-forest to-forest-mid" />
 
           <div className="container mx-auto max-w-4xl px-4 py-24 text-center relative z-10">
@@ -339,15 +315,15 @@ const Index = () => {
               <span className="text-lime italic font-normal">NR-01</span>?
             </h2>
             <p className="text-lg md:text-xl text-cream/75 mb-10 max-w-2xl mx-auto">
-              Comece hoje por R$ 97,90/mês. Todas as ferramentas, sem letras miúdas.
+              Fale com nossa equipe para conhecer a plataforma e receber as condições de aquisição.
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Button
                 size="lg"
-                onClick={() => window.open(HOTMART_URL, '_blank')}
+                onClick={() => window.open(WHATSAPP_URL, '_blank', 'noopener,noreferrer')}
                 className="rounded-full bg-lime text-forest-deep hover:bg-lime-bright font-semibold shadow-lime h-14 px-8 text-base"
               >
-                Assinar pela Hotmart <ArrowRight className="ml-2 h-4 w-4" />
+                Solicitar condições de aquisição <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
               <Button
                 size="lg"

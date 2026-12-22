@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Retirar preços e compra direta da página pública e da apresentação comercial, mantendo aquisição por contato; página inicial, FAQ, WhatsApp, retorno do login e celular validados no navegador.
+- [ ] Investigar saída automática do canal de denúncias: aguarda e-mail da conta afetada.
+
 - [x] Corrigir identificação de conta existente ao gerar acesso da Aupa Food; seis testes passaram e o botão real recusou com segurança em sessão de teste autenticada, preservando papéis e senha da gestora.
 - [x] Vincular automaticamente quem cadastra a empresa à própria empresa, para que ela apareça na chave seletora sem intervenção manual; cinco testes passaram e a função real criou e vinculou uma empresa de teste, com limpeza dos registros criados.
 - [ ] Criar acesso exclusivo da Aupa Food: aguarda outro e-mail informado pelo usuário, pois o atual pertence a uma gestora.

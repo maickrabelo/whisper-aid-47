@@ -4,45 +4,45 @@ import { Activity, Lock, ArrowRight, MessageCircle } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 
-const WHATSAPP_URL = 'https://wa.me/5527998443852?text=Estou%20usando%20o%20Software%20Sr.SMS%20e%20quero%20liberar%20o%20m%C3%B3dulo%20PCMSO%20e%20ASOS%20(Oferta%20Black)';
+const WHATSAPP_URL = 'https://wa.me/5527998443852?text=Estou%20usando%20o%20Software%20Sr.SMS%20e%20quero%20liberar%20o%20m%C3%B3dulo%20PCMSO%20e%20ASOS%20no%20Plano%20Premium';
 
-export default function PcmsoBlackCard({ unlocked }: { unlocked: boolean }) {
+export default function PcmsoCard({ unlocked }: { unlocked: boolean }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
 
   return (
     <>
       <div
-        id="tool-pcmso-black"
+        id="tool-pcmso"
         role="button"
         tabIndex={0}
         onClick={() => (unlocked ? navigate('/pcmso') : setOpen(true))}
         onKeyDown={(e) => e.key === 'Enter' && (unlocked ? navigate('/pcmso') : setOpen(true))}
-        className="group relative cursor-pointer overflow-hidden rounded-xl border-2 border-[hsl(142_100%_50%)] bg-[hsl(0_0%_4%)] p-6 text-[hsl(0_0%_98%)] shadow-[0_0_18px_hsl(142_100%_50%/0.55)] transition-all duration-500 hover:-translate-y-1 hover:shadow-[0_0_32px_hsl(142_100%_50%/0.85)] animate-fade-in"
+        className="group relative cursor-pointer overflow-hidden rounded-xl border border-border bg-card p-6 text-card-foreground shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg animate-fade-in"
       >
-        <div className="absolute right-3 top-3 rounded-full bg-[hsl(142_100%_50%)] px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-[hsl(0_0%_4%)]">
-          Oferta Black
+        <div className="absolute right-3 top-3 rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-primary">
+          Premium
         </div>
-        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-[hsl(142_100%_50%/0.6)] bg-[hsl(142_100%_50%/0.1)]">
+        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-primary/20 bg-primary/10">
           {unlocked ? (
-            <Activity className="h-6 w-6 text-[hsl(142_100%_50%)]" />
+            <Activity className="h-6 w-6 text-primary" />
           ) : (
-            <Lock className="h-6 w-6 text-[hsl(142_100%_50%)]" />
+            <Lock className="h-6 w-6 text-primary" />
           )}
         </div>
         <h3 className="mb-1 text-lg font-bold">PCMSO e ASOS</h3>
-        <p className="mb-1 text-sm font-extrabold uppercase tracking-wide text-[hsl(142_100%_50%)] [text-shadow:0_0_8px_hsl(142_100%_50%/0.8)]">
-          Seja Platinum
+        <p className="mb-1 text-sm font-semibold text-primary">
+          Plano Premium
         </p>
-        <p className="mb-4 text-sm text-[hsl(0_0%_75%)]">Programa de Controle Médico de Saúde Ocupacional (NR-7)</p>
+        <p className="mb-4 text-sm text-muted-foreground">Programa de Controle Médico de Saúde Ocupacional (NR-7)</p>
         <div className="mb-4 flex flex-wrap gap-2">
           {['NR-7', 'ASO', 'S-2220'].map((h) => (
-            <span key={h} className="rounded-full border border-[hsl(142_100%_50%/0.5)] px-2.5 py-1 text-xs font-medium text-[hsl(142_100%_50%)]">
+            <span key={h} className="rounded-full border border-primary/20 bg-primary/5 px-2.5 py-1 text-xs font-medium text-primary">
               {h}
             </span>
           ))}
         </div>
-        <div className="flex items-center text-sm font-semibold text-[hsl(142_100%_50%)]">
+        <div className="flex items-center text-sm font-semibold text-primary">
           {unlocked ? 'Acessar' : 'Desbloquear'} <ArrowRight className="ml-1 h-4 w-4 transition-transform group-hover:translate-x-1" />
         </div>
       </div>
@@ -53,7 +53,7 @@ export default function PcmsoBlackCard({ unlocked }: { unlocked: boolean }) {
             <DialogTitle>🔒 MÓDULO PCMSO E ASOS BLOQUEADO</DialogTitle>
           </DialogHeader>
           <div className="space-y-3 text-sm">
-            <p className="font-bold">🔥 APROVEITE A OFERTA BLACK FRIDAY SR. SMS!</p>
+            <p className="font-bold">Conheça o Plano Premium Sr. SMS!</p>
             <p className="font-semibold">Libere todos os recursos do software, amplie seus serviços e tenha mais possibilidades de faturamento com seus clientes!</p>
             <div className="rounded-lg border p-3">
               <p className="font-bold">PLANO PREMIUM COMPLETO</p>

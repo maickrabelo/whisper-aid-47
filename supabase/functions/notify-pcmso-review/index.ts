@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { MAIL_FROM, buildAppUrl } from "../_shared/app-url.ts";
+import { isActiveAssignment } from "./assignment.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -32,11 +33,11 @@ Deno.serve(async (req) => {
     if (program.status !== "em_revisao") return json({ error: "Programa não está em revisão" }, 409);
 
     const { data: company } = await admin.from("companies").select("name").eq("id", program.company_id).maybeSingle();
-    const today = new Date().toISOString().slice(0, 10);
+    const now = Date.now();
     const { data: docs } = await admin.from("pcmso_professional_assignments")
       .select("user_id, professional_name, valid_from, valid_to")
       .eq("company_id", program.company_id).eq("clinical_role", "responsavel").is("revoked_at", null);
-    const active = (docs ?? []).filter((d: any) => (!d.valid_from || String(d.valid_from).slice(0, 10) <= today) && (!d.valid_to || String(d.valid_to).slice(0, 10) >= today));
+    const active = (docs ?? []).filter((d: any) => isActiveAssignment(d, now));
     if (!active.length) return json({ sent: 0, reason: "no_physician" });
 
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");

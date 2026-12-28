@@ -14,6 +14,8 @@ import { usePgrTerminology } from "@/hooks/usePgrTerminology";
 import { COPSOQ_CATEGORY_LABELS } from "@/data/copsoqQuestions";
 import { COPSOQ_MEDIUM_CATEGORY_LABELS } from "@/data/copsoqMediumQuestions";
 import { AEPBadge } from "@/components/aep/AEPBadge";
+import { Checkbox } from "@/components/ui/checkbox";
+import { planPsychosocialImport } from "@/lib/pgr/psychosocialImport";
 
 type MatrixSize = 3 | 4 | 5;
 
@@ -160,6 +162,8 @@ export const RiskInventory = ({ pgrDocumentId, companyId, documentType }: { pgrD
   const [importing, setImporting] = useState(false);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [importOptions, setImportOptions] = useState<{ type: 'hseit' | 'copsoq'; id: string; title: string }[]>([]);
+  const [importSourceId, setImportSourceId] = useState<string>('');
+  const [importGheIds, setImportGheIds] = useState<string[]>([]);
   const [epiList, setEpiList] = useState<{ name: string; ca: string }[]>([]);
   const [epiDraft, setEpiDraft] = useState<{ name: string; ca: string }>({ name: '', ca: '' });
 
@@ -311,28 +315,31 @@ export const RiskInventory = ({ pgrDocumentId, companyId, documentType }: { pgrD
         toast.info("Nenhuma avaliação psicossocial (HSE-IT ou COPSOQ) encontrada");
         return;
       }
-      if (options.length === 1) {
-        await importPsychosocialFrom(options[0]);
+      if (ghes.length === 0) {
+        toast.info(`Cadastre os ${term.gheLabel}s antes de importar: cada risco psicossocial precisa estar vinculado a um grupo`);
         return;
       }
       setImportOptions(options);
+      setImportSourceId(options[0].id);
+      setImportGheIds(ghes.map(g => g.id));
       setImportDialogOpen(true);
     } finally { setImporting(false); }
   };
 
-  const importPsychosocialFrom = async (option: { type: 'hseit' | 'copsoq'; id: string; title: string }) => {
+  const importPsychosocialFrom = async (option: { type: 'hseit' | 'copsoq'; id: string; title: string }, gheIds: string[]) => {
+    if (gheIds.length === 0) {
+      toast.error(`Selecione ao menos um ${term.gheLabel}`);
+      return;
+    }
     setImporting(true);
     try {
-      const { data: existing } = await supabase
+      const { data: existing, error: existingError } = await supabase
         .from('pgr_risks')
-        .select('id')
+        .select('id, ghe_id, agent_name')
         .eq('pgr_document_id', pgrDocumentId)
         .eq('source_module', option.type)
         .eq('source_module_id', option.id);
-      if (existing && existing.length > 0) {
-        toast.info("Riscos psicossociais já importados desta avaliação");
-        return;
-      }
+      if (existingError) throw existingError;
 
       let dimensions: string[] = [];
       if (option.type === 'hseit') {
@@ -343,20 +350,41 @@ export const RiskInventory = ({ pgrDocumentId, companyId, documentType }: { pgrD
       } else {
         dimensions = Array.from(new Set<string>([...Object.values(COPSOQ_CATEGORY_LABELS), ...Object.values(COPSOQ_MEDIUM_CATEGORY_LABELS)]));
       }
-      const inserts = dimensions.map(d => ({
-        pgr_document_id: pgrDocumentId,
-        category: 'psicossocial',
-        agent_name: `Fator psicossocial — ${d}`,
-        source: `${option.type === 'hseit' ? 'HSE-IT' : 'COPSOQ II'} — ${option.title}`,
-        matrix_size: 5,
-        severity: 3,
-        probability: 3,
-        source_module: option.type,
-        source_module_id: option.id,
-      }));
-      const { error } = await supabase.from('pgr_risks').insert(inserts as any);
-      if (error) throw error;
-      toast.success(`${dimensions.length} riscos psicossociais importados — revise severidade/probabilidade`);
+
+      const plan = planPsychosocialImport({ dimensions, gheIds, existing: (existing as any[]) || [] });
+      if (plan.inserts.length === 0 && plan.updates.length === 0) {
+        toast.info(`Riscos psicossociais desta avaliação já estão nos ${term.gheLabel}s selecionados`);
+        return;
+      }
+
+      // Vincula ao GHE os itens importados anteriormente sem grupo
+      for (const gheId of Array.from(new Set(plan.updates.map(u => u.ghe_id)))) {
+        const ids = plan.updates.filter(u => u.ghe_id === gheId).map(u => u.id);
+        const { error } = await supabase.from('pgr_risks').update({ ghe_id: gheId } as any).in('id', ids);
+        if (error) throw error;
+      }
+
+      if (plan.inserts.length > 0) {
+        const inserts = plan.inserts.map(i => ({
+          pgr_document_id: pgrDocumentId,
+          ghe_id: i.ghe_id,
+          category: 'psicossocial',
+          agent_name: i.agent_name,
+          source: `${option.type === 'hseit' ? 'HSE-IT' : 'COPSOQ II'} — ${option.title}`,
+          matrix_size: 5,
+          severity: 3,
+          probability: 3,
+          source_module: option.type,
+          source_module_id: option.id,
+        }));
+        const { error } = await supabase.from('pgr_risks').insert(inserts as any);
+        if (error) throw error;
+      }
+
+      const parts: string[] = [];
+      if (plan.inserts.length) parts.push(`${plan.inserts.length} importados`);
+      if (plan.updates.length) parts.push(`${plan.updates.length} já existentes vinculados ao ${term.gheLabel}`);
+      toast.success(`Riscos psicossociais: ${parts.join(' e ')} — revise severidade/probabilidade`);
       load();
       setImportDialogOpen(false);
     } catch (e: any) {
@@ -812,25 +840,65 @@ export const RiskInventory = ({ pgrDocumentId, companyId, documentType }: { pgrD
         <Dialog open={importDialogOpen} onOpenChange={setImportDialogOpen}>
           <DialogContent>
             <DialogHeader><DialogTitle>Importar riscos psicossociais</DialogTitle></DialogHeader>
-            <div className="space-y-3 py-2">
-              <p className="text-sm text-muted-foreground">Selecione a avaliação de origem para criar os itens do inventário de riscos:</p>
-              {importOptions.map(opt => (
-                <Button
-                  key={opt.id}
-                  variant="outline"
-                  className="w-full justify-start h-auto py-3 px-4"
-                  onClick={() => importPsychosocialFrom(opt)}
-                  disabled={importing}
-                >
-                  <span className="flex flex-col items-start">
-                    <span className="font-semibold">{opt.type === 'hseit' ? 'HSE-IT' : 'COPSOQ II'}</span>
-                    <span className="text-xs text-muted-foreground font-normal">{opt.title}</span>
-                  </span>
-                </Button>
-              ))}
+            <div className="space-y-4 py-2">
+              <div className="space-y-2">
+                <p className="text-sm font-medium">Avaliação de origem</p>
+                {importOptions.map(opt => (
+                  <Button
+                    key={opt.id}
+                    type="button"
+                    variant="outline"
+                    aria-pressed={importSourceId === opt.id}
+                    className={`w-full justify-start h-auto py-3 px-4 ${importSourceId === opt.id ? 'border-primary bg-primary/5' : ''}`}
+                    onClick={() => setImportSourceId(opt.id)}
+                    disabled={importing}
+                  >
+                    <span className="flex flex-col items-start">
+                      <span className="font-semibold">{opt.type === 'hseit' ? 'HSE-IT' : 'COPSOQ II'}</span>
+                      <span className="text-xs text-muted-foreground font-normal">{opt.title}</span>
+                    </span>
+                  </Button>
+                ))}
+              </div>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-medium">Vincular aos {term.gheLabel}s</p>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setImportGheIds(importGheIds.length === ghes.length ? [] : ghes.map(g => g.id))}
+                  >
+                    {importGheIds.length === ghes.length ? 'Desmarcar todos' : 'Marcar todos'}
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Cada {term.gheLabel} marcado recebe os fatores da avaliação. Itens já importados sem grupo são vinculados, sem duplicar.
+                </p>
+                <div className="max-h-56 overflow-y-auto rounded-md border border-border p-3 space-y-2">
+                  {ghes.map(g => (
+                    <Label key={g.id} className="flex items-center gap-2 font-normal">
+                      <Checkbox
+                        checked={importGheIds.includes(g.id)}
+                        onCheckedChange={v => setImportGheIds(prev => v === true ? [...prev.filter(id => id !== g.id), g.id] : prev.filter(id => id !== g.id))}
+                      />
+                      <span className="text-sm">{g.name}</span>
+                    </Label>
+                  ))}
+                </div>
+              </div>
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setImportDialogOpen(false)}>Cancelar</Button>
+              <Button
+                onClick={() => {
+                  const opt = importOptions.find(o => o.id === importSourceId);
+                  if (opt) importPsychosocialFrom(opt, importGheIds);
+                }}
+                disabled={importing || importGheIds.length === 0}
+              >
+                {importing ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}Importar
+              </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>

@@ -1,4 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { MAIL_FROM, buildAppUrl } from "../_shared/app-url.ts";
 
 const cors = {
@@ -12,14 +12,17 @@ const esc = (v: unknown) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g,
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
-    const auth = req.headers.get("Authorization") ?? "";
+    const authHeader = req.headers.get("Authorization") ?? "";
     const { program_id } = await req.json().catch(() => ({}));
     if (typeof program_id !== "string" || !/^[0-9a-f-]{36}$/i.test(program_id)) return json({ error: "program_id inválido" }, 400);
+    if (!authHeader.startsWith("Bearer ")) return json({ error: "Não autenticado" }, 401);
 
     const url = Deno.env.get("SUPABASE_URL")!;
-    const userClient = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } } });
-    const { data: { user } } = await userClient.auth.getUser();
-    if (!user) return json({ error: "Não autenticado" }, 401);
+    const userClient = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: authHeader } } });
+    // O projeto usa o sistema de signing keys: getUser() não resolve a sessão a
+    // partir do cabeçalho, então o token é validado em código com getClaims().
+    const { data: claims, error: claimsError } = await userClient.auth.getClaims(authHeader.slice(7));
+    if (claimsError || !claims?.claims) return json({ error: "Não autenticado" }, 401);
 
     const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const { data: program } = await admin.from("pcmso_programs").select("id, title, status, company_id").eq("id", program_id).maybeSingle();
@@ -33,7 +36,7 @@ Deno.serve(async (req) => {
     const { data: docs } = await admin.from("pcmso_professional_assignments")
       .select("user_id, professional_name, valid_from, valid_to")
       .eq("company_id", program.company_id).eq("clinical_role", "responsavel").is("revoked_at", null);
-    const active = (docs ?? []).filter((d: any) => (!d.valid_from || d.valid_from <= today) && (!d.valid_to || d.valid_to >= today));
+    const active = (docs ?? []).filter((d: any) => (!d.valid_from || String(d.valid_from).slice(0, 10) <= today) && (!d.valid_to || String(d.valid_to).slice(0, 10) >= today));
     if (!active.length) return json({ sent: 0, reason: "no_physician" });
 
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
